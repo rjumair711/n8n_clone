@@ -1,6 +1,6 @@
 # RXJ — Future Updates
 
-Status: **planned, not started.** Nothing in this file is built yet.
+Status (2026-11-28): **partly built.** B1, B6 and the "Approve with edits" half of B4 are done, Hunter.io of B9 is done, and the Gmail half of B3 is done; the contact memory screen of L4 exists. See the Progress log at the end. Everything else is still planned.
 
 This file holds two lists:
 
@@ -9,7 +9,7 @@ This file holds two lists:
 
 **How to use this file with Claude Code:** start a session with your usual setup prompt, then:
 
-> Read `docs/FUTURE_UPDATES.md` and do **Task L1** only. When finished, tick its checkbox, update README.md and docs/TESTING.md where relevant, then stop.
+> Read `docs/OUTREACH_EMAIL_ROADMAP.md` and do **Task L1** only. When finished, tick its checkbox, update README.md and docs/TESTING.md where relevant, then stop.
 
 Do one task per session, review it, merge it, then start the next.
 
@@ -24,15 +24,15 @@ Do one task per session, review it, merge it, then start the next.
 | **L3** | Code node sandbox off the main thread | High | Medium |
 | **L4** | Privacy controls: data export, account deletion, memory facts | High | Medium |
 | **L5** | Security leftovers (SSO secrets, Better Auth upgrade, passkeys, CSP) | High | Medium |
-| B1 | Google Sheets read/update | Must-have | Small–medium |
+| B1 | Google Sheets read/update (**done**) | Must-have | Small–medium |
 | B2 | IMAP Trigger and IMAP node | Must-have | Medium |
-| B3 | SMTP headers and threading; Gmail returns IDs | Must-have | Small |
-| B4 | Per-item approval and "Approve with edits" | Must-have | Medium–large |
+| B3 | SMTP headers and threading; Gmail returns IDs (**Gmail part done**) | Must-have | Small |
+| B4 | Per-item approval and "Approve with edits" (**Approve with edits done**) | Must-have | Medium–large |
 | B5 | Delay: random delay and sending window | Should-have | Small |
-| B6 | Data Table node | Should-have | Medium |
+| B6 | Data Table node (**done**) | Should-have | Medium |
 | B7 | Mailbox rotation | Should-have | Small–medium |
 | B8 | Text Formatter URL and email helpers | Should-have | Small |
-| B9 | Hunter.io, DataForSEO, ZeroBounce / NeverBounce nodes | Nice-to-have | Small each |
+| B9 | Hunter.io, DataForSEO, ZeroBounce / NeverBounce nodes (**Hunter.io done**) | Nice-to-have | Small each |
 | B10 | Link Checker | Nice-to-have | Small |
 
 ---
@@ -93,6 +93,8 @@ Do one task per session, review it, merge it, then start the next.
 
 ## [ ] L4 — Privacy controls
 
+**Partly done:** Settings → Contact memory shows and deletes what agents remember about each contact. Data export and account deletion are still to do.
+
 **Problem:** memory facts and summaries have no screen to view or delete, and there is no data export or account deletion. Laws such as GDPR require both.
 
 1. **Settings → Your data:** export everything the account owns as a ZIP of JSON: workflows, executions within retention, memory facts and summaries, chatbot sources and the audit log. Never include credential values.
@@ -138,7 +140,9 @@ These are gaps the README itself lists.
 
 Cold outreach should use Gmail or SMTP mailboxes on a separate sending domain, not the main one. Resend's and SendGrid's policies generally forbid unsolicited email. Every outreach email should identify the sender honestly and include an opt-out line, and outreach must follow CAN-SPAM and GDPR. Templates and docs for these features should say this.
 
-## [ ] B1 — Google Sheets: read and update operations
+## [x] B1 — Google Sheets: read and update operations
+
+**Done:** Get Rows, Lookup Row, Update Row and Append or Update Row (README "Google Sheets rows"). Delete Row and Clear are not built.
 
 Works with both credential types (Google account and service account).
 
@@ -172,6 +176,8 @@ Works with both credential types (Google account and service account).
 
 ## [ ] B3 — Email (SMTP) and Gmail: headers and threading
 
+**Partly done:** the Gmail node replies in the thread and returns `messageId` and `threadId`. The SMTP part below is still to do.
+
 1. **SMTP headers:**
    * a **Custom Headers** field (key/value list, supports expressions);
    * it may not override From, To, Cc, Bcc, Subject, Content-Type or Message-ID;
@@ -182,6 +188,8 @@ Works with both credential types (Google account and service account).
 5. Tests cover header validation.
 
 ## [ ] B4 — Per-item approval and "Approve with edits"
+
+**Partly done:** "Approve with edits" is built as **Editable Fields** on Send and Wait for Approval (`{{approval.fields.<name>}}`, `{{approval.edited}}`), on the Approve page and the Approvals page. Still to do: asking once per item (step 2 below) and Form field default values (step 1).
 
 1. Form fields get an optional **Default Value** (supports expressions). This is useful on its own too.
 2. **Ask for each item** on Send and Wait for Approval:
@@ -204,7 +212,9 @@ The test run confirmed that today Delay is in `RUN_ONCE_TYPES` (`src/inngest/ite
 3. Use Inngest sleep steps so no request is held open, and respect `WAIT_MAX_DAYS`.
 4. Tests cover the window calculation, including time zones and overnight windows. Check b5 of `scripts/test-backlink-agent.ts` should then pass.
 
-## [ ] B6 — Data Table node
+## [x] B6 — Data Table node
+
+**Done:** README "Data Table" and Settings → Data tables.
 
 A small built-in table for workflow state, for example a suppression list or "already contacted" checks, so users don't need Airtable or Postgres.
 
@@ -247,6 +257,8 @@ A small built-in table for workflow state, for example a suppression list or "al
 
 ## [ ] B9 — Integration nodes: Hunter.io, DataForSEO, ZeroBounce / NeverBounce
 
+**Partly done:** the Hunter.io node (Domain Search, Email Finder, Email Verifier, Account). DataForSEO and ZeroBounce / NeverBounce are still to do.
+
 Built with the `createIntegrationNode` pattern. Until then, the HTTP Request node with the `HTTP_QUERY_AUTH` credential works.
 
 1. **Hunter.io:** Domain Search, Email Finder, Email Verifier (API key credential).
@@ -277,4 +289,9 @@ Once B1–B10 are done, consider a gallery template **"AI Backlink Outreach"** t
 
 | Task | Status | PR / branch | Notes |
 | ---- | ------ | ----------- | ----- |
+| B1 | Done | (before 2026-11) | Sheets Get Rows, Lookup, Update, Append or Update |
+| B6 | Done | (before 2026-11) | Data Table node and Settings → Data tables |
+| B4 | Approve with edits done | task/approve-with-edits (PR #132) | Per-item approval and Form defaults still open |
+| B9 | Hunter.io done | task/reddit-hunter | DataForSEO, ZeroBounce / NeverBounce still open |
+| B3 | Gmail part done | (before 2026-11) | SMTP Custom Headers and Reply To Message still open |
 | L1 | | | |

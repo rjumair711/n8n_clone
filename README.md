@@ -1710,10 +1710,10 @@ Every account has every node, so these keep the hosted app from being used to se
 
 ## Planned Improvements
 
-* Interactive onboarding checklist
-* Guided node setup
-* AI workflow generation
-* Template marketplace
+The onboarding checklist ("Get started with RXJ") and AI workflow generation (Build with AI) are built; see above. Still planned:
+
+* Guided node setup (a node walks the user through its credential and first run)
+* Template marketplace (templates shared by users, next to the built-in gallery)
 
 ---
 
@@ -1870,6 +1870,12 @@ Nodes that are not built yet. Each new integration is a config passed to `create
 | Rendering PDF pages | Analyze Image / Document takes a scanned page's picture out of the PDF instead of drawing the page, so a page made only of vector drawings without text cannot be read. Drawing pages needs a canvas library on the server |
 | MongoDB, Redis, Supabase (REST) | More data stores next to Postgres and MySQL |
 | Slack / Discord bots | Bot-token nodes and triggers; today both send through webhook URLs |
+| Bluesky, X (Twitter), Threads, TikTok, Pinterest | More social posting next to Instagram, Facebook and LinkedIn. Bluesky needs only an app password; X has paid API tiers; TikTok keeps posts private until its app audit |
+| YouTube comment trigger | New comments as a polling trigger; today a Schedule Trigger with YouTube List Comments does it |
+| Facebook Reels | Facebook's separate Reels upload API (the Post node publishes Page videos) |
+| Shotstack, FFmpeg | More video rendering next to Creatomate and JSON2Video; FFmpeg on self-hosted servers only |
+| ZeroBounce / NeverBounce, DataForSEO, Pipedrive | Email verification at volume, SEO data (SERP, backlinks, keyword volume), and a small-business CRM |
+| Google Analytics 4 | Traffic reports next to Search Console |
 
 Also not built: a true n8n items model for every node from the trigger onward (items start at a list node), a real tokenizer for the Vector Store's token splitting, and the stdio transport for MCP (it needs a process on the user's own machine).
 
@@ -1895,12 +1901,12 @@ Planned, not built. These are the pieces an agent needs to find link prospects, 
 | ------------ | ------------- |
 | Google Sheets: Delete Row | Get Rows, Lookup, Update and Append or Update are built (see "Google Sheets rows"); Delete Row is not yet |
 | IMAP Trigger and IMAP node | A trigger for new email in a folder (polling every 1, 5, 15 or 60 minutes, a search filter, duplicate check by Message-ID) and a node with Search, Get Message, Mark as Read and Move to Folder. Needs a new IMAP credential: host, port, TLS, username, app password |
-| Email (SMTP): headers and replies | Custom Headers (for `List-Unsubscribe` and `List-Unsubscribe-Post`), a "Reply To Message" option that sets `In-Reply-To` and `References` and adds "Re:", and the sent Message-ID in the output. The Gmail node returns `messageId` and `threadId` |
-| Per-item approval and "Approve with edits" | Send and Wait for Approval asks once per item, and each item continues through Approved or Rejected. "Approve with edits" makes the subject and body editable on the approval page and returns them as `{{approval.edited.subject}}` / `{{approval.edited.body}}`. Needs default values on Form fields |
+| Email (SMTP): headers and replies | Custom Headers (for `List-Unsubscribe` and `List-Unsubscribe-Post`), a "Reply To Message" option that sets `In-Reply-To` and `References` and adds "Re:", and the sent Message-ID in the output. (The Gmail node already replies in the thread and returns `messageId` and `threadId`.) |
+| Per-item approval | **"Approve with edits" is built** (Editable Fields, `{{approval.fields.<name>}}`; see "Send and Wait for Approval"). Still planned: asking once per item after a list node, each item continuing through Approved or Rejected, and default values on Form fields |
 | Delay: random delay and sending window | Random Delay (min–max) per item, and a Sending Window (days, start and end hour, time zone) |
 | Mailbox rotation on Gmail / SMTP | Several credentials on one node, picked by Round Robin or Least Used Today, with a daily limit per mailbox that is separate from the plan cap |
 | Text Formatter: more operations | Extract Domain, Extract Root URL, Find Emails in Text, Normalize Email |
-| Integration nodes | Hunter.io (Domain Search, Email Finder, Email Verifier), DataForSEO (SERP, Backlinks, Domain metrics), ZeroBounce / NeverBounce (Verify Email) |
+| Integration nodes | **Hunter.io is built** (Domain Search, Email Finder, Email Verifier; see "Reddit and Hunter.io"). Still planned: DataForSEO (SERP, Backlinks, Domain metrics), ZeroBounce / NeverBounce (Verify Email) |
 | Link Checker option | Search the raw HTML (including nav, footer and sidebar) for a domain; return `found`, `anchorText`, `rel` and `href` |
 | Gallery template | "AI Backlink Outreach" in the template gallery, built from the items above |
 
