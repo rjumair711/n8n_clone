@@ -118,6 +118,8 @@ const NODE_TOPICS: Record<GuideNodeType, string> = {
   S3_STORAGE: "files",
   YOUTUBE: "video-recipes",
   RENDER_VIDEO: "render-video",
+  REDDIT: "reddit-leads",
+  HUNTER: "hunter-enrichment",
   SSH: SELF_HOSTED ? "ssh" : "ssh-hosted",
   // Messaging
   WHATSAPP: "messaging",

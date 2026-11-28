@@ -676,6 +676,18 @@ const productivityNodes: NodeTypeOption[] = [
         description: "A finished video from a template or JSON, with Creatomate or JSON2Video",
         icon: "/logos/render-video.svg"
     },
+    {
+        type: NodeType.REDDIT,
+        label: "Reddit",
+        description: "Search subreddits for people asking for what you offer; new posts; a post's comments",
+        icon: "/logos/reddit.svg"
+    },
+    {
+        type: NodeType.HUNTER,
+        label: "Hunter.io",
+        description: "A company's emails, a person's email, and checking an email delivers",
+        icon: "/logos/hunter.svg"
+    },
 ]
 
 const networkNodes: NodeTypeOption[] = [

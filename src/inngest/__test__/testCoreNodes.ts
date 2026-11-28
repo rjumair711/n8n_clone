@@ -10328,6 +10328,99 @@ pour()</code></pre>
     assert.equal(/\b(DROP|DELETE|UPDATE|INSERT)\b/.test(sql.replace(/^--.*$/gm, "")), false);
   });
 
+  await test("Reddit and Hunter.io: requests, answers, credentials, and read-only tools", async () => {
+    const { readFileSync, readdirSync } = await import("node:fs");
+    const rd = await import("@/features/executions/components/apps/reddit");
+    const hu = await import("@/features/executions/components/apps/hunter");
+
+    // Reddit: search one subreddit (or several, or all), new posts, a post by id or address
+    assert.deepEqual(rd.buildRedditRequest({ operation: "search_posts", subreddit: "r/smallbusiness+entrepreneur", query: "\"looking for\" {{what}}", newerThanMinutes: "60" }, { what: "developer" }), {
+      path: "/r/smallbusiness+entrepreneur/search",
+      query: { q: "\"looking for\" developer", sort: "new", t: "week", limit: "25", restrict_sr: "1", type: "link", raw_json: "1" },
+      newerThanMinutes: 60,
+    });
+    assert.equal(rd.buildRedditRequest({ operation: "search_posts", query: "crm" }).path, "/search");
+    assert.deepEqual(rd.buildRedditRequest({ operation: "new_posts", subreddit: "pakistan", limit: "500" }), { path: "/r/pakistan/new", query: { limit: "100", raw_json: "1" }, newerThanMinutes: 0 });
+    assert.equal(rd.buildRedditRequest({ operation: "get_post", postId: "https://www.reddit.com/r/x/comments/1abc2de/title/" }).path, "/comments/1abc2de");
+    assert.equal(rd.buildRedditRequest({ operation: "get_post", postId: "t3_1abc2de" }).path, "/comments/1abc2de");
+    assert.throws(() => rd.buildRedditRequest({ operation: "search_posts" }), /Search is required/);
+    assert.throws(() => rd.buildRedditRequest({ operation: "new_posts" }), /Subreddit is required/);
+    assert.throws(() => rd.buildRedditRequest({ operation: "new_posts", subreddit: "../../api" }), /is not a subreddit name/);
+    assert.throws(() => rd.buildRedditRequest({ operation: "search_posts", query: "x", sort: "random" }), /Sort must be/);
+    assert.throws(() => rd.buildRedditRequest({ operation: "get_post", postId: "not a post" }), /Post ID must be/);
+    assert.throws(() => rd.buildRedditRequest({ operation: "submit_post" }), /Unsupported operation/);
+
+    // The listing: posts only, newest filter, removed, deleted and NSFW left out
+    const now = Date.parse("2026-11-28T12:00:00Z");
+    const post = (id: string, minutesAgo: number, extra: Record<string, unknown> = {}) => ({
+      kind: "t3",
+      data: { id, title: `T ${id}`, selftext: "Need a website", author: "ali", subreddit: "smallbusiness", permalink: `/r/smallbusiness/comments/${id}/t/`, created_utc: (now - minutesAgo * 60_000) / 1000, score: 3, num_comments: 1, ...extra },
+    });
+    const listing = { data: { children: [post("a1", 10), post("b2", 90), post("c3", 5, { over_18: true }), post("d4", 5, { author: "[deleted]" }), post("e5", 5, { removed_by_category: "moderator" }), { kind: "t1", data: {} }] } };
+    const items = rd.readListing(listing, 60, now);
+    assert.deepEqual(items.map((item: any) => item.id), ["a1"]);
+    assert.deepEqual(items[0], { id: "a1", title: "T a1", text: "Need a website", author: "ali", subreddit: "smallbusiness", url: "https://www.reddit.com/r/smallbusiness/comments/a1/t/", link: "", score: 3, comments: 1, createdAt: new Date(now - 600_000).toISOString(), nsfw: false });
+    assert.deepEqual(rd.readListing(listing, 0, now).map((item: any) => item.id), ["a1", "b2"]);
+
+    // The credential and the User-Agent Reddit asks for
+    assert.deepEqual(rd.readRedditCredential(" abc123:s3cr3t-x:/u/Ali_Khan "), { clientId: "abc123", clientSecret: "s3cr3t-x", username: "Ali_Khan" });
+    assert.throws(() => rd.readRedditCredential("abc123:secret"), /client_id:client_secret:your_reddit_username/);
+    assert.equal(rd.redditUserAgent("Ali_Khan"), "web:rxj-workflows:1.0 (by /u/Ali_Khan)");
+
+    // Hunter: each operation's request; the key is a header, never in the address
+    assert.deepEqual(hu.buildHunterRequest({ operation: "domain_search", domain: "https://www.Example.com/about", emailType: "personal", department: "Sales", limit: "500" }, {}), {
+      path: "/domain-search",
+      query: { domain: "example.com", limit: "100", type: "personal", department: "sales" },
+    });
+    assert.deepEqual(hu.buildHunterRequest({ operation: "domain_search", company: "Acme Traders", emailType: "all" }, {}).query, { company: "Acme Traders", limit: "10" });
+    assert.deepEqual(hu.buildHunterRequest({ operation: "email_finder", domain: "ali@example.com", firstName: "Ali", lastName: "Khan" }, {}).query, { domain: "example.com", first_name: "Ali", last_name: "Khan" });
+    assert.deepEqual(hu.buildHunterRequest({ operation: "email_finder", company: "Acme", fullName: "Ali Khan" }, {}).query, { company: "Acme", full_name: "Ali Khan" });
+    assert.deepEqual(hu.buildHunterRequest({ operation: "email_verifier", email: "Ali@Example.com" }, {}), { path: "/email-verifier", query: { email: "ali@example.com" } });
+    assert.deepEqual(hu.buildHunterRequest({ operation: "account" }, {}), { path: "/account", query: {} });
+    assert.throws(() => hu.buildHunterRequest({ operation: "domain_search" }, {}), /Domain or Company is required/);
+    assert.throws(() => hu.buildHunterRequest({ operation: "email_finder", domain: "example.com", firstName: "Ali" }, {}), /First Name and Last Name, or Full Name/);
+    assert.throws(() => hu.buildHunterRequest({ operation: "email_verifier", email: "ali" }, {}), /must be an email address/);
+    assert.throws(() => hu.buildHunterRequest({ operation: "domain_search", domain: "not a domain" }, {}), /is not a domain/);
+    const source = readFileSync("src/features/executions/components/apps/hunter.ts", "utf8");
+    assert.match(source, /headers: \{ "X-API-KEY": key/);
+    assert.doesNotMatch(source, /searchParams\.set\("api_key"/);
+
+    // Hunter's answers
+    const found = hu.shapeHunterResult("domain_search", { data: { domain: "example.com", organization: "Example", emails: [{ value: "ali@example.com", type: "personal", confidence: 94, first_name: "Ali", last_name: "Khan", position: "CEO", verification: { status: "valid" } }] }, meta: { results: 7 } });
+    assert.equal(found.count, 1);
+    assert.equal(found.total, 7);
+    assert.deepEqual(found.emails[0], { email: "ali@example.com", type: "personal", confidence: 94, firstName: "Ali", lastName: "Khan", position: "CEO", department: null, linkedin: null, verified: "valid" });
+    assert.equal(hu.shapeHunterResult("email_verifier", { data: { email: "a@b.co", status: "valid", result: "deliverable", score: 98 } }).deliverable, true);
+    assert.equal(hu.shapeHunterResult("email_verifier", { data: { status: "accept_all" } }).deliverable, false);
+    assert.deepEqual(hu.shapeHunterResult("email_finder", { data: { email: null } }).found, false);
+    assert.equal(hu.shapeHunterResult("account", { data: { requests: { searches: { used: 3, available: 25 } } } }).searchesAvailable, 25);
+
+    // The executors check settings first; both are read-only agent tools
+    await assert.rejects(rd.redditExecutor({ ...baseParams, data: { operation: "search_posts" }, context: {} }), /Search is required/);
+    await assert.rejects(hu.hunterExecutor({ ...baseParams, data: { operation: "email_verifier" }, context: {} }), /must be an email address/);
+    for (const operation of ["search_posts", "new_posts", "get_post"]) assert.equal(agentTools.getToolRisk("REDDIT", { operation }), "read");
+    for (const operation of ["domain_search", "email_finder", "email_verifier", "account"]) assert.equal(agentTools.getToolRisk("HUNTER", { operation }), "read");
+    const registry = readFileSync("src/features/executions/lib/executor-registry.ts", "utf8");
+    assert.match(registry, /\[NodeType\.REDDIT\]: redditExecutor/);
+    assert.match(registry, /\[NodeType\.HUNTER\]: hunterExecutor/);
+
+    // The platform guide's chapter
+    const { buildGuide } = await import("@/features/settings/lib/guide-content");
+    const chapter = buildGuide({ nodeCount: 1, selfHosted: false }).find((item) => item.id === "lead-generation");
+    assert.deepEqual(chapter?.topics.map((topic) => topic.id), ["leads-overview", "reddit-leads", "hunter-enrichment", "outreach-rules"]);
+
+    // The migration: four enum values, nothing else
+    const folder = readdirSync("prisma/migrations").find((name) => name.endsWith("_reddit_hunter_nodes"));
+    assert.ok(folder, "migration");
+    const sql = readFileSync(`prisma/migrations/${folder}/migration.sql`, "utf8").replace(/\r\n/g, "\n");
+    assert.deepEqual(sql.match(/^ALTER TYPE .*$/gm), [
+      `ALTER TYPE "CredentialType" ADD VALUE 'REDDIT';`,
+      `ALTER TYPE "CredentialType" ADD VALUE 'HUNTER';`,
+      `ALTER TYPE "NodeType" ADD VALUE 'REDDIT';`,
+      `ALTER TYPE "NodeType" ADD VALUE 'HUNTER';`,
+    ]);
+  });
+
   await test("a photo post is one call on Facebook and a container plus a publish on Instagram", async () => {
     const image = "https://cdn.example.com/photo.jpg";
 

@@ -947,6 +947,8 @@ Actions: `goto` (url), `click` (selector), `type` (selector, text), `select` (se
 | Shopify          | Orders, products, customers, inventory levels and abandoned checkouts (see "Shopify and WooCommerce") |
 | WooCommerce      | Orders, order notes, products and customers through the REST API           |
 | WordPress        | Create, update, get and list posts and pages; upload media; list categories and tags. Application password. See "WordPress" |
+| Reddit           | Search a subreddit (or all of Reddit), a subreddit's new posts, a post with its comments. Read-only, the customer's own Reddit app. See "Reddit and Hunter.io" |
+| Hunter.io        | A company's emails by domain, a person's email by name, Email Verifier, credits left. See "Reddit and Hunter.io" |
 | Google Search Console | Search Analytics (clicks, impressions, CTR, position by query, page, country, device, date), Inspect URL (indexed or not), List Sites, List Sitemaps. Read-only; Google account or service account. See "Google Search Console" |
 | Postgres         | Run parameterised SQL, select rows, insert rows. Expressions go in Query Parameters, not in the query text |
 | MySQL            | Run parameterised SQL, select rows, insert rows (MySQL and MariaDB). Same rule for expressions |
@@ -1071,6 +1073,37 @@ A finished MP4 from a template or a JSON description, for Reels, Shorts and YouT
 * As an AI Agent tool it is "write": a render costs money, so it asks for approval by default.
 * The Platform guide's chapter **Videos and social media automation** walks a customer through both providers and has ready recipes (daily Reel, faceless YouTube video, one video everywhere, answering comments).
 * Not built: Shotstack, rendering on the server itself with FFmpeg, and webhooks from the services instead of checking.
+
+## Reddit and Hunter.io
+
+Two nodes for finding leads, with the Platform guide chapter **Lead generation** (a Reddit monitor recipe, email enrichment, and rules for outreach). Executors: `src/features/executions/components/apps/reddit.ts` and `hunter.ts`.
+
+**Reddit** (read-only, `https://oauth.reddit.com`)
+
+| Operation | What it does |
+| --------- | ------------ |
+| Search Posts | Reddit's search in one subreddit, several (`smallbusiness+entrepreneur`) or all of Reddit, with Sort (newest by default) and From The Last (hour to all time) |
+| New Posts in a Subreddit | The newest posts |
+| Get Post with Comments | One post (by id, `t3_` id or address) and its newest comments |
+
+* Results: `{{json reddit.items}}`, each `{ id, title, text, author, subreddit, url, link, score, comments, createdAt, nsfw }`; Get Post gives `post` and `comments`. Removed and deleted posts and NSFW posts are left out.
+* **Only Posts From The Last (minutes)** leaves out older posts, so a schedule that runs every N minutes with the same N sees each post once.
+* **Credential** "Reddit App": the customer's own app from reddit.com/prefs/apps ("script"), written `client_id:client_secret:reddit_username`. Each run gets an app-only token (client credentials, read-only, one hour) and sends the User-Agent Reddit asks for, `web:rxj-workflows:1.0 (by /u/<username>)`. Subreddit names and post ids are checked before they go into an address.
+* Errors: a refused app (client id or secret), Reddit's rate limit (about 100 requests a minute per app), a private or banned subreddit.
+* Using Reddit's API for a business may need Reddit's agreement; the credential's help and the guide say so. The node never posts: people reply themselves.
+
+**Hunter.io** (`https://api.hunter.io/v2`, the key in the `X-API-KEY` header, never in an address)
+
+| Operation | What it gives |
+| --------- | ------------- |
+| Domain Search | A company's published emails from its Domain (a domain, a website address or an email address) or Company name, optionally only Personal or Generic ones and a Department, up to Limit (10, at most 100): `{{json hunter.emails}}` (`email`, `type`, `confidence`, names, `position`, `department`, `linkedin`, `verified`), `organization`, `pattern`, `total` |
+| Email Finder | A person's email from First and Last Name (or Full Name) and the Domain or Company: `email`, `found`, `score`, `position`, `verified` |
+| Email Verifier | `status` (valid, invalid, accept_all, webmail, disposable, unknown), `result`, `score`, `deliverable` (true only for valid), `disposable`, `webmail` |
+| Account | Searches and verifications used and available, and the reset date |
+
+* Every lookup uses the customer's Hunter credits. Errors name a refused key, used-up credits, and a person who asked Hunter to remove them (451).
+* As AI Agent tools both nodes are "read": they look things up and change nothing.
+* Not built: posting or replying on Reddit, a Reddit trigger (a Schedule Trigger with Only Posts From The Last does the same), Hunter's bulk endpoints and lead lists, ZeroBounce and Pipedrive.
 
 ## Shopify and WooCommerce
 
@@ -1203,6 +1236,8 @@ Supported credential types:
 | WORDPRESS     | WordPress node (`username:application password`) |
 | CREATOMATE    | Render Video node with Creatomate (API key) |
 | JSON2VIDEO    | Render Video node with JSON2Video (API key) |
+| REDDIT        | Reddit node (`client_id:client_secret:reddit_username` of the customer's Reddit app) |
+| HUNTER        | Hunter.io node (API key) |
 | YOUTUBE       | YouTube node ("Connect YouTube": a Google refresh token with the two YouTube scopes, and the channel's id and title) |
 | S3            | S3 Storage node (provider, endpoint, region, access key ID and secret access key) |
 | LINKEDIN      | LinkedIn node ("Connect LinkedIn": the access token, its expiry and the member's id; renewed with Reconnect) |

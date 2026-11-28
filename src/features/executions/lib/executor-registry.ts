@@ -59,6 +59,8 @@ import { linkedinExecutor } from '../components/apps/linkedin';
 import { s3StorageExecutor } from '../components/apps/s3-storage';
 import { youtubeExecutor } from '../components/apps/youtube';
 import { renderVideoExecutor } from '../components/apps/render-video';
+import { redditExecutor } from '../components/apps/reddit';
+import { hunterExecutor } from '../components/apps/hunter';
 import {
   instagramExecutor,
   messengerExecutor,
@@ -227,6 +229,8 @@ const baseExecutors: Record<NodeType, NodeExecutor<any>> = {
   [NodeType.S3_STORAGE]: s3StorageExecutor,
   [NodeType.YOUTUBE]: youtubeExecutor,
   [NodeType.RENDER_VIDEO]: renderVideoExecutor,
+  [NodeType.REDDIT]: redditExecutor,
+  [NodeType.HUNTER]: hunterExecutor,
   [NodeType.MESSENGER]: messengerExecutor,
   [NodeType.INSTAGRAM]: instagramExecutor,
   [NodeType.SOCIAL_POST]: socialPostExecutor,
