@@ -2075,6 +2075,11 @@ Use the test account and a new test spreadsheet shared with its Google credentia
 | 12 | Values to Set `Status Paid` (no colon) | fails with the `Column: value` hint |
 | 13 | A tab named `Bob's Orders` | every operation works on it |
 | 14 | AI Agent with a Get Rows tool and an Update Row tool | Get Rows is listed as Read, Update Row as Write |
+| 15 | A Form with fields Name and Message → Append Row `{{form.Name}}, {{form.Message}}`. Submit Name `O'Brien & Sons`, Message `Hello, I need 5 boxes` | one new row: `O'Brien & Sons` (not `O&#x27;Brien &amp;`) and `Hello, I need 5 boxes` in one cell |
+| 16 | The same form, Message `=IMPORTXML("https://example.com","//title")` | the cell shows the text `=IMPORTXML(...)`, not a result; nothing is fetched |
+| 17 | Message `-500` and then `+923001234567` | both are stored as numbers / the phone number as typed |
+| 18 | Append Row `=TODAY(), {{form.Name}}` | the first cell shows today's date (the author's formula works) |
+| 19 | Update Row with `Status: {{form.Message}}` and Message `@SUM(A1:A9)` | the cell shows the text `@SUM(A1:A9)` |
 
 Delete the test spreadsheet afterwards.
 

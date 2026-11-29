@@ -1,5 +1,6 @@
 import { NodeExecutor } from "../../types";
-import { renderEscapedTemplate, renderTemplate } from "@/features/executions/lib/templates";
+import { renderTemplate } from "@/features/executions/lib/templates";
+import { buildSheetRow, protectCell, renderCell } from "./row-values";
 import { NonRetriableError } from "inngest";
 import { google } from "googleapis";
 import prisma from "@/lib/db";
@@ -72,12 +73,11 @@ export const googleSheetsExecutor: NodeExecutor<GoogleSheetsData> = async ({
   };
 
   // ---------------------------------------------------------------- append
-  // Unchanged from before the other operations existed: comma-separated
-  // values, rendered the way this node always has
+  // Comma-separated values, one per column. A comma inside a value stays in
+  // its cell, nothing is HTML-escaped, and no value from data becomes a
+  // formula (row-values.ts)
   if (operation === "append") {
-    const rowValues = renderEscapedTemplate(data.rowData, context)
-      .split(",")
-      .map((value: string) => value.trim());
+    const rowValues = buildSheetRow(data.rowData ?? "", context);
 
     try {
       const result = await step.run("append-row-to-sheet", async () => {
@@ -110,9 +110,10 @@ export const googleSheetsExecutor: NodeExecutor<GoogleSheetsData> = async ({
   let pairs: { column: string; value: string }[] = [];
   if (operation === "update" || operation === "upsert") {
     try {
+      // Written as USER_ENTERED: a value from data never becomes a formula
       pairs = parseColumnValueLines(data.columnValues).map(({ column, template }) => ({
         column,
-        value: renderTemplate(template, context),
+        value: renderCell(template, context),
       }));
     } catch (error: any) {
       throw fail(error.message);
@@ -182,7 +183,7 @@ export const googleSheetsExecutor: NodeExecutor<GoogleSheetsData> = async ({
       }
 
       // Upsert with no match: a new row, with the match value in its column
-      const matchWrite = resolveCellWrites(headers, [{ column: matchColumn, value: matchValue }]);
+      const matchWrite = resolveCellWrites(headers, [{ column: matchColumn, value: protectCell(matchValue) }]);
       const all = [...matchWrite.filter((write) => !writes.some((w) => w.index === write.index)), ...writes];
       const appended = await sheets.spreadsheets.values.append({
         spreadsheetId: data.sheetId,

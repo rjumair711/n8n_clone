@@ -230,8 +230,9 @@ export const GoogleSheetsDialog = ({ open, onOpenChange, onSubmit, defaultValues
                       <Input placeholder="{{name}}, {{email}}, {{message}}" {...field} />
                     </FormControl>
                     <FormDescription>
-                      Comma-separated values to append as a new row. Use{" "}
-                      {"{{variables}}"} from previous nodes. To fill columns by
+                      One value per column, separated by commas. Use{" "}
+                      {"{{variables}}"} from previous nodes; a comma inside a
+                      variable's value stays in its cell. To fill columns by
                       name, use Append or Update Row.
                     </FormDescription>
                     <FormMessage />
