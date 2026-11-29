@@ -1921,6 +1921,8 @@ Signed out, open `/`.
 13. **About.** Footer → About opens `/about` with four cards. "getting-started guide" opens `/docs`.
 14. **From another page.** On `/docs`, click Features in the navbar: the landing page opens at that section.
 15. **Signed in**, open `/docs` and `/about`: the navbar and the button at the end say "Go to dashboard".
+16. **Search engines.** Open `/robots.txt`: `Allow: /`, a `Disallow` line for the app paths (`/api/`, `/workflows`, `/settings`, `/forms/`, `/chat/` and the rest of `PRIVATE_PATHS` in `src/features/marketing/lib/seo-routes.ts`), and `Sitemap: <NEXT_PUBLIC_APP_URL>/sitemap.xml`. Open `/sitemap.xml`: the landing page, Pricing, Docs, About, Contact, Sign up, Log in, Terms and Privacy, each with the production address (not localhost). On a self-hosted server `/robots.txt` says `Disallow: /` and the sitemap is empty.
+17. **No Sentry test pages.** `/sentry-example-page` and `/api/sentry-example-api` answer 404.
 
 ## T23. Client-side navigation does not freeze
 
