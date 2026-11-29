@@ -1734,6 +1734,9 @@ Step-by-step workflows for testing every node by hand are in [`docs/TESTING.md`]
 * `.github/workflows/docker-image.yml` is separate from CI: it builds the self-hosted Docker image and publishes it to the GitHub Container Registry on pushes to `main` and `v*` tags (it needs `packages: write`; it never sees the database). See "Self-hosting".
 * `.gitleaks.toml` uses gitleaks' own rules and skips two places that hold made-up secrets on purpose: `src/inngest/__test__/` and `docs/TESTING.md`. A real secret must never go into those.
 * `.github/dependabot.yml` has Dependabot open pull requests once a week: one for all minor and patch updates of npm packages, separate ones for major updates, security updates and GitHub Actions. They run through the same CI and are merged by hand, because a merge to `main` deploys.
+* **Known audit findings (2026-11-29).** Fixed: `@sentry/nextjs` 10.78 (the tunnel-route bypass; `/monitoring` is the tunnel), `sharp` 0.35.6 (libvips, libheif and librsvg), `nodemailer` 10.6 (header injection, file access), the minor fixes `npm audit fix` makes, and the unused `@better-auth/sso` with its SAML library removed. Still reported, so the npm audit job fails until they are done:
+  * `better-auth` 1.6.11: the critical and high advisories need the Magic Link, OAuth Proxy, OIDC Provider, MCP or Device Authorization plugins, none of which RXJ uses. The fix (1.7.7+) needs `@polar-sh/better-auth` 3 and `@polar-sh/sdk` 1, a billing change to test on its own.
+  * `prisma`, `inngest`, `zod`, `postcss`: fixed only in a new major version; each is its own task.
 
 ## Deploying (Vercel)
 
