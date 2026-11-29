@@ -17836,6 +17836,34 @@ pour()</code></pre>
     assert.match(readFileSync("src/features/admin/components/admin-nav.tsx", "utf8"), /\{ href: "\/admin\/errors", title: "Errors" \}/);
   });
 
+  await test("robots.txt and sitemap: public pages only, nothing on a self-hosted server", async () => {
+    const { buildRobots, buildSitemap, PRIVATE_PATHS } = await import("@/features/marketing/lib/seo-routes");
+    const { existsSync } = await import("node:fs");
+
+    const robots = buildRobots("https://rxj.example", false);
+    assert.equal(robots.sitemap, "https://rxj.example/sitemap.xml");
+    assert.equal(robots.rules.allow, "/");
+    for (const path of ["/api/", "/workflows", "/settings", "/admin", "/forms/", "/chat/", "/reset-password"]) {
+      assert.ok(PRIVATE_PATHS.includes(path), path);
+    }
+
+    const urls = buildSitemap("https://rxj.example", false).map((entry) => entry.url);
+    assert.ok(urls.includes("https://rxj.example") && urls.includes("https://rxj.example/pricing"));
+    // Every page listed exists, and none of them is private
+    for (const url of urls) {
+      const path = url.replace("https://rxj.example", "") || "/";
+      assert.ok(!PRIVATE_PATHS.some((p) => path.startsWith(p)), path);
+      const file = path === "/" ? "src/app/page.tsx" : ["login", "signup"].includes(path.slice(1)) ? `src/app/(auth)${path}/page.tsx` : `src/app${path}/page.tsx`;
+      assert.ok(existsSync(file), file);
+    }
+
+    assert.deepEqual(buildRobots("https://rxj.example", true), { rules: { userAgent: "*", disallow: "/" } });
+    assert.deepEqual(buildSitemap("https://rxj.example", true), []);
+
+    // The Sentry test pages are gone: anyone could fill the Sentry quota with them
+    assert.ok(!existsSync("src/app/sentry-example-page") && !existsSync("src/app/api/sentry-example-api"));
+  });
+
   console.log(`\n${passed} checks passed`);
 };
 
