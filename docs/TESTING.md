@@ -1934,6 +1934,26 @@ Before this fix, Chrome showed "Page Unresponsive" on almost every click from on
 4. **Editor polling stops.** Open a workflow, DevTools → Network, filter `nodes`. Run it with Execute. **Expect** requests to `/api/executions/<id>/nodes` every half second while a node runs, then every 2 seconds, and none from about 10 seconds after the last node finished. A node waiting at a Wait node is asked about every 5 seconds.
 5. **Lists prefetch only the shell.** DevTools → Network on `/workflows` with several workflows (production build or the live app; `npm run dev` does not prefetch). **Expect** the `/workflows/<id>?_rsc=...` prefetch requests to be small (a few kB, the loading screen), not each workflow's full page and data. Opening a workflow still works as before.
 
+## T66. Launch UX and the five-minute heartbeat
+
+| # | Do | Expect |
+|---|----|--------|
+| 1 | Workflows and Credentials > a row's menu > Delete | asks first, with what is lost; Cancel keeps it; neither button opens the row |
+| 2 | Editor: open a workflow, change nothing | no dot on Save |
+| 3 | Move a node, then Ctrl+Z | the dot appears, then goes away |
+| 4 | Change something, click Executions in the sidebar | "Leave without saving?" with Stay, Leave without saving, Save and leave; reloading the tab asks too |
+| 5 | Change a node, press Execute without saving | "saved", then the run uses the new settings. The same for the chat panel and Run from here |
+| 6 | A node's settings: type in a field (then: pick from a list; toggle a switch), press Escape, the X, click outside | "Discard your changes?" each time; with nothing changed it just closes; Save Configuration never asks |
+| 7 | An Email node with no SMTP credential > Add a credential | a new tab with SMTP picked; create it, come back: it is in the list and the typed settings are still there |
+| 8 | `/forgot-password` without RESEND_API_KEY | no form: Google/GitHub sign-in and the support address. With the key: the form as before |
+| 9 | `/no-such-page` | the branded page with two buttons |
+| 10 | Email and Slack node settings at 375 x 500 pixels | the window scrolls to its Save button |
+| 11 | The editor at 375 pixels | every header button is reachable; Evaluations is in the settings menu |
+| 12 | A Form Trigger, Messenger Trigger and MCP Server Trigger | the address has a working Copy button |
+| 13 | Settings > Search settings: `two-factor`, then `zzz` | Security; "No settings found." Contact memory is under Workspace |
+| 14 | A workflow with a schedule two minutes past the next 5-minute mark, activate it | it runs on that minute, once; Inngest shows `trigger-heartbeat` every 5 minutes and no step |
+| 15 | Switch that workflow off after the 5-minute mark, before its minute | no execution is created |
+
 ## T24. Sidebar and Settings
 
 Use a browser window of 1366 × 768 (or DevTools → device toolbar at 1366 × 625 for the page area), signed in.
@@ -2677,26 +2697,6 @@ Needs the `render_video_node` migration applied (it runs on the production deplo
 | 10 | A wrong API key | "the API key was refused ... Check the credential" |
 | 11 | **Settings → Platform guide → Videos and social media automation** | the overview, both setups, the recipes, YouTube and LinkedIn; the book button on a Render Video node opens "Render a video" |
 | 12 | As an AI Agent tool | "Write": asks for approval |
-
-## T66. Launch UX and the five-minute heartbeat
-
-| # | Do | Expect |
-|---|----|--------|
-| 1 | Workflows and Credentials > a row's menu > Delete | asks first, with what is lost; Cancel keeps it; neither button opens the row |
-| 2 | Editor: open a workflow, change nothing | no dot on Save |
-| 3 | Move a node, then Ctrl+Z | the dot appears, then goes away |
-| 4 | Change something, click Executions in the sidebar | "Leave without saving?" with Stay, Leave without saving, Save and leave; reloading the tab asks too |
-| 5 | Change a node, press Execute without saving | "saved", then the run uses the new settings. The same for the chat panel and Run from here |
-| 6 | A node's settings: type in a field (then: pick from a list; toggle a switch), press Escape, the X, click outside | "Discard your changes?" each time; with nothing changed it just closes; Save Configuration never asks |
-| 7 | An Email node with no SMTP credential > Add a credential | a new tab with SMTP picked; create it, come back: it is in the list and the typed settings are still there |
-| 8 | `/forgot-password` without RESEND_API_KEY | no form: Google/GitHub sign-in and the support address. With the key: the form as before |
-| 9 | `/no-such-page` | the branded page with two buttons |
-| 10 | Email and Slack node settings at 375 x 500 pixels | the window scrolls to its Save button |
-| 11 | The editor at 375 pixels | every header button is reachable; Evaluations is in the settings menu |
-| 12 | A Form Trigger, Messenger Trigger and MCP Server Trigger | the address has a working Copy button |
-| 13 | Settings > Search settings: `two-factor`, then `zzz` | Security; "No settings found." Contact memory is under Workspace |
-| 14 | A workflow with a schedule two minutes past the next 5-minute mark, activate it | it runs on that minute, once; Inngest shows `trigger-heartbeat` every 5 minutes and no step |
-| 15 | Switch that workflow off after the 5-minute mark, before its minute | no execution is created |
 
 # When something fails
 
