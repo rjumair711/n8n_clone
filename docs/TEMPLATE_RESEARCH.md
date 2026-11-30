@@ -133,6 +133,8 @@ extractor, vector store and document loading, MCP client and server.
 
 ## 2. Missing integrations
 
+**Built since this research (status 2026-11-28):** Google Sheets read, update and append-or-update (not delete or clear); OpenAI image generation (the Image Generation node); Google Calendar List Events with a free/busy answer; photos sent to the Telegram and WhatsApp triggers as files; and from the list in 2b, **WordPress**, **YouTube**, **Amazon S3 and S3-compatible storage** (the S3 Storage node) and **LinkedIn** (posts). Also built, not in these lists: Google Search Console, Instagram Reels, carousels and Stories, Facebook Page videos, Render Video (Creatomate, JSON2Video), Reddit and Hunter.io. The tables below are kept as they were measured.
+
 ### 2a. Gaps in services RXJ already has
 
 These are not new services, but they block more workflows than any new
