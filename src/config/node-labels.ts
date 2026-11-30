@@ -36,6 +36,8 @@ const NODE_LABELS: Record<string, string> = {
     S3_STORAGE: "S3 Storage",
     YOUTUBE: "YouTube",
     RENDER_VIDEO: "Render Video",
+    REDDIT: "Reddit",
+    HUNTER: "Hunter.io",
     SSH: "SSH",
     PDF_GENERATOR: "PDF Generator",
     CONVERT_TO_FILE: "Convert to File",

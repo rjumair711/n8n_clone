@@ -163,6 +163,8 @@ const TOOL_LABELS: Record<string, string> = {
   S3_STORAGE: "S3 Storage",
   YOUTUBE: "YouTube",
   RENDER_VIDEO: "Render Video",
+  REDDIT: "Reddit",
+  HUNTER: "Hunter.io",
   SSH: "SSH Command",
   MYSQL: "MySQL",
   RESEND: "Resend",
@@ -228,6 +230,9 @@ const DANGEROUS_TOOL_TYPES: Record<string, string> = {
 const READ_TOOL_TYPES = new Set([
   // Read-only API scope: it cannot change anything
   "GOOGLE_SEARCH_CONSOLE",
+  // Read-only: searching posts, and looking up or checking emails
+  "REDDIT",
+  "HUNTER",
   "CALCULATOR",
   "DATE_TIME",
   "TEXT_FORMATTER",

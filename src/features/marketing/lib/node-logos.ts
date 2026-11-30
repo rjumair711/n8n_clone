@@ -37,6 +37,8 @@ export const NODE_LOGOS: Partial<Record<NodeType, string>> = {
   S3_STORAGE: "/logos/s3-storage.svg",
   YOUTUBE: "/logos/youtube.svg",
   RENDER_VIDEO: "/logos/render-video.svg",
+  REDDIT: "/logos/reddit.svg",
+  HUNTER: "/logos/hunter.svg",
   STRIPE_TRIGGER: "/logos/stripe.svg",
   TYPEFORM_TRIGGER: "/logos/typeform.svg",
   POSTGRES: "/logos/postgres.svg",

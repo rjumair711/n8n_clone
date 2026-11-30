@@ -109,6 +109,8 @@ import {
     S3StorageNode,
     YoutubeNode,
     RenderVideoNode,
+    RedditNode,
+    HunterNode,
 } from '@/features/executions/components/apps/nodes';
 import {
     ConvertToFileNode,
@@ -213,6 +215,8 @@ export const nodeComponents: NodeTypes = {
     [NodeType.S3_STORAGE]: S3StorageNode,
     [NodeType.YOUTUBE]: YoutubeNode,
     [NodeType.RENDER_VIDEO]: RenderVideoNode,
+    [NodeType.REDDIT]: RedditNode,
+    [NodeType.HUNTER]: HunterNode,
     [NodeType.MESSENGER]: MessengerNode,
     [NodeType.MESSENGER_TRIGGER]: MessengerTriggerNode,
     [NodeType.INSTAGRAM]: InstagramNode,

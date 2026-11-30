@@ -423,6 +423,10 @@ enum CredentialType {
   // Render Video node: the customer's API key of each service
   CREATOMATE
   JSON2VIDEO
+  // Reddit node: the customer's own Reddit app, "client_id:client_secret:username"
+  REDDIT
+  // Hunter.io node: the API key
+  HUNTER
 }
 
 model Workflow {
@@ -933,6 +937,8 @@ enum NodeType {
   S3_STORAGE
   YOUTUBE
   RENDER_VIDEO
+  REDDIT
+  HUNTER
   // A note on the canvas; never runs
   STICKY_NOTE
 }

@@ -149,6 +149,8 @@ const credentialLogos: Record<CredentialType, string> = {
     [CredentialType.YOUTUBE]: "/logos/youtube.svg",
     [CredentialType.CREATOMATE]: "/logos/render-video.svg",
     [CredentialType.JSON2VIDEO]: "/logos/render-video.svg",
+    [CredentialType.REDDIT]: "/logos/reddit.svg",
+    [CredentialType.HUNTER]: "/logos/hunter.svg",
     [CredentialType.MYSQL]: "/logos/mysql.svg",
     [CredentialType.RESEND]: "/logos/resend.svg",
     [CredentialType.SENDGRID]: "/logos/sendgrid.svg",

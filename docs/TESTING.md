@@ -2717,6 +2717,27 @@ Needs the `render_video_node` migration applied (it runs on the production deplo
 | 11 | **Settings → Platform guide → Videos and social media automation** | the overview, both setups, the recipes, YouTube and LinkedIn; the book button on a Render Video node opens "Render a video" |
 | 12 | As an AI Agent tool | "Write": asks for approval |
 
+## T65. Reddit and Hunter.io nodes
+
+Needs the `reddit_hunter_nodes` migration applied (it runs on the production deploy after merging, after `render_video_node`): four enum values, nothing else. Needs a Reddit account with a "script" app at reddit.com/prefs/apps, and a free Hunter.io account (it has a few free searches a month).
+
+| # | Do | Expect |
+|---|----|--------|
+| 1 | Credentials > New credential > **Reddit App**, `client_id:client_secret:your_username` | saved; the help explains where each part is |
+| 2 | Reddit, **Search Posts**, Subreddit `smallbusiness`, Search `looking for website`, Limit 5 | up to 5 posts with title, text, author, url and createdAt |
+| 3 | Only Posts From The Last `60` | only posts of the last hour (often none) |
+| 4 | **New Posts in a Subreddit** `pakistan` | the newest posts; no NSFW or deleted ones |
+| 5 | **Get Post with Comments** with a post's address | the post and its newest comments |
+| 6 | Subreddit `../api` | fails at once: "is not a subreddit name" |
+| 7 | A wrong client secret | "Reddit refused the app's client id or secret" |
+| 8 | Credentials > New credential > **Hunter.io** with the API key; Hunter.io **Account** | searches and verifications left |
+| 9 | **Domain Search** `stripe.com`, Type Personal, Limit 3 | up to 3 emails with names, positions and confidence |
+| 10 | **Email Finder** with a first and last name from step 9 and the domain | `found: true` and the email |
+| 11 | **Email Verifier** with that email | `status` and `deliverable` |
+| 12 | Email Verifier with `ali` | fails at once: "must be an email address" |
+| 13 | The recipe in **Settings → Platform guide → Lead generation → Watch Reddit for leads** | builds and runs: Schedule → Reddit → Split Out → Text Classifier → Telegram and Sheets |
+| 14 | As AI Agent tools | both nodes are "Read" and never ask for approval |
+
 # When something fails
 
 Note the node, the exact values you entered, and the error text from the

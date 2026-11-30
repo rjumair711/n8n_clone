@@ -2754,6 +2754,183 @@ export const RenderVideoNode = createIntegrationNode(renderVideoConfig, (data) =
   data.templateId || data.sourceJson ? operationLabel(renderVideoConfig, data.operation) : "Not Configured"
 );
 
+// =========================================================================
+// REDDIT
+// =========================================================================
+export const redditConfig: IntegrationConfig = {
+  label: "Reddit",
+  description:
+    "Find people on Reddit asking for what you offer: search a subreddit or all of Reddit, read a subreddit's new posts, or a post with its comments. Read-only, with your own Reddit app.",
+  logo: "/logos/reddit.svg",
+  credentialType: CredentialType.REDDIT,
+  credentialLabel: "Reddit App",
+  defaultVariableName: "reddit",
+  hint: "Search and New Posts give {{json reddit.items}}, each with id, title, text, author, subreddit, url, score, comments and createdAt; add a Split Out on reddit.items and an AI node to score each post. With a schedule, set Only Posts From The Last to the schedule's interval so no post is seen twice (or keep the ids in a Data Table). Reply on Reddit yourself: the node only reads.",
+  operations: [
+    { value: "search_posts", label: "Search Posts" },
+    { value: "new_posts", label: "New Posts in a Subreddit" },
+    { value: "get_post", label: "Get Post with Comments" },
+  ],
+  fields: [
+    {
+      name: "subreddit",
+      label: "Subreddit",
+      placeholder: "smallbusiness or smallbusiness+entrepreneur",
+      description: "Without r/. Search: empty searches all of Reddit. Several with +.",
+      operations: ["search_posts", "new_posts"],
+    },
+    {
+      name: "query",
+      label: "Search",
+      placeholder: "\"looking for\" (website OR developer)",
+      description: "Reddit's search: words, \"exact phrases\", OR, and -word to leave out.",
+      required: true,
+      operations: ["search_posts"],
+    },
+    {
+      name: "sort",
+      label: "Sort",
+      type: "select",
+      defaultValue: "new",
+      options: [
+        { value: "new", label: "Newest" },
+        { value: "relevance", label: "Most relevant" },
+        { value: "top", label: "Top" },
+        { value: "hot", label: "Hot" },
+        { value: "comments", label: "Most comments" },
+      ],
+      operations: ["search_posts"],
+    },
+    {
+      name: "time",
+      label: "From The Last",
+      type: "select",
+      defaultValue: "week",
+      options: [
+        { value: "hour", label: "Hour" },
+        { value: "day", label: "Day" },
+        { value: "week", label: "Week" },
+        { value: "month", label: "Month" },
+        { value: "year", label: "Year" },
+        { value: "all", label: "All time" },
+      ],
+      operations: ["search_posts"],
+    },
+    {
+      name: "newerThanMinutes",
+      label: "Only Posts From The Last (minutes)",
+      placeholder: "60",
+      description: "Optional: posts older than this are left out. Use the schedule's interval.",
+      operations: ["search_posts", "new_posts"],
+    },
+    {
+      name: "postId",
+      label: "Post ID",
+      placeholder: "{{item.id}} or the post's address",
+      required: true,
+      operations: ["get_post"],
+    },
+    {
+      name: "limit",
+      label: "Limit",
+      placeholder: "25",
+      description: "At most 100.",
+    },
+  ],
+};
+
+export const RedditNode = createIntegrationNode(redditConfig, (data) => operationLabel(redditConfig, data.operation));
+
+// =========================================================================
+// HUNTER.IO
+// =========================================================================
+export const hunterConfig: IntegrationConfig = {
+  label: "Hunter.io",
+  description:
+    "Find the email addresses a company publishes, a person's email from their name and the company's domain, and check that an address delivers. Each lookup uses your Hunter credits.",
+  logo: "/logos/hunter.svg",
+  credentialType: CredentialType.HUNTER,
+  credentialLabel: "Hunter API Key",
+  defaultVariableName: "hunter",
+  hint: "Domain Search gives {{json hunter.emails}} (email, type, confidence, name, position, linkedin) and {{hunter.organization}}. Email Finder gives {{hunter.email}}, {{hunter.found}} and {{hunter.score}}. Email Verifier gives {{hunter.status}} (valid, invalid, accept_all, webmail, disposable, unknown) and {{hunter.deliverable}}. Only write to people with a clear, lawful reason, and always add an opt-out line.",
+  operations: [
+    { value: "domain_search", label: "Domain Search (a company's emails)" },
+    { value: "email_finder", label: "Email Finder (a person's email)" },
+    { value: "email_verifier", label: "Email Verifier" },
+    { value: "account", label: "Account (credits left)" },
+  ],
+  fields: [
+    {
+      name: "domain",
+      label: "Domain",
+      placeholder: "example.com",
+      description: "A domain, a website address or an email address (its domain is used). Or leave it empty and fill in Company.",
+      operations: ["domain_search", "email_finder"],
+    },
+    {
+      name: "company",
+      label: "Company",
+      placeholder: "Acme Traders",
+      description: "Used when Domain is empty; a domain finds more.",
+      operations: ["domain_search", "email_finder"],
+    },
+    {
+      name: "firstName",
+      label: "First Name",
+      placeholder: "{{lead.firstName}}",
+      operations: ["email_finder"],
+    },
+    {
+      name: "lastName",
+      label: "Last Name",
+      placeholder: "{{lead.lastName}}",
+      operations: ["email_finder"],
+    },
+    {
+      name: "fullName",
+      label: "Full Name",
+      placeholder: "Ali Khan",
+      description: "Instead of First and Last Name.",
+      operations: ["email_finder"],
+    },
+    {
+      name: "emailType",
+      label: "Type",
+      type: "select",
+      defaultValue: "all",
+      options: [
+        { value: "all", label: "All" },
+        { value: "personal", label: "Personal (people)" },
+        { value: "generic", label: "Generic (info@, sales@)" },
+      ],
+      operations: ["domain_search"],
+    },
+    {
+      name: "department",
+      label: "Department",
+      placeholder: "sales",
+      description: "Optional: executive, it, finance, management, sales, legal, support, hr, marketing, communication...",
+      operations: ["domain_search"],
+    },
+    {
+      name: "limit",
+      label: "Limit",
+      placeholder: "10",
+      description: "At most 100.",
+      operations: ["domain_search"],
+    },
+    {
+      name: "email",
+      label: "Email",
+      placeholder: "{{hunter.email}}",
+      required: true,
+      operations: ["email_verifier"],
+    },
+  ],
+};
+
+export const HunterNode = createIntegrationNode(hunterConfig, (data) => operationLabel(hunterConfig, data.operation));
+
 export const SearchConsoleNode = createIntegrationNode(searchConsoleConfig, (data) =>
   data.siteUrl || data.operation === "list_sites"
     ? operationLabel(searchConsoleConfig, data.operation)

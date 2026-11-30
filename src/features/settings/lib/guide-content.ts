@@ -571,6 +571,58 @@ const CHAPTERS = (nodeCount: number): GuideChapter[] => [
     ],
   },
   {
+    id: "lead-generation",
+    title: "Lead generation",
+    summary: "Find people asking for what you offer, sort them with AI, and find a way to reach them.",
+    topics: [
+      {
+        id: "leads-overview",
+        title: "The pieces",
+        points: [
+          "**Reddit:** search subreddits (or all of Reddit) for posts such as \"looking for a web developer\", and read new posts and comments.",
+          "**Comment to DM:** people who comment a keyword under your Instagram or Facebook posts get a private message (Apps, messaging and credentials).",
+          "**Hunter.io:** a company's published emails from its domain, a person's email from their name, and checking that an email delivers.",
+          "**AI nodes** score and summarise each lead; **Google Sheets** or a **Data Table** keeps them; **Telegram** or **Email** tells you at once.",
+        ],
+      },
+      {
+        id: "reddit-leads",
+        title: "Watch Reddit for leads",
+        steps: [
+          "At reddit.com/prefs/apps press **create another app**, choose **script**, give it a name and the redirect uri `http://localhost`. Copy the client id (under the app's name) and the secret.",
+          "In RXJ: Credentials > New credential > **Reddit App**, written as `client_id:client_secret:your_reddit_username`.",
+          "Start a workflow with a **Schedule Trigger**, every hour.",
+          "Add a **Reddit** node: **Search Posts**, Subreddit `smallbusiness+entrepreneur`, Search `\"looking for\" (website OR developer)`, Sort Newest, **Only Posts From The Last** `60` minutes (the schedule's interval, so no post is seen twice).",
+          "Add a **Split Out** on `reddit.items`, then a **Text Classifier** or AI Agent that decides if the post is a real lead (and why), from `{{item.title}}` and `{{item.text}}`.",
+          "For good leads: a **Telegram** message to you with `{{item.url}}`, and a **Google Sheets** Append Row with the title, author, subreddit and link.",
+        ],
+        tip: "Reply on Reddit yourself, as a person, and follow each subreddit's rules: the node only reads. Using Reddit's API for a business may need Reddit's agreement (see Reddit's Developer Terms).",
+      },
+      {
+        id: "hunter-enrichment",
+        title: "Find and check emails with Hunter.io",
+        steps: [
+          "At hunter.io copy your API key (account menu > API). In RXJ: Credentials > New credential > **Hunter.io**.",
+          "**Domain Search** with a company's website gives the emails it publishes, each with a confidence score and the person's position. Type **Personal** for people, **Generic** for info@ and sales@.",
+          "**Email Finder** with a first name, last name and the company's domain finds that person's email and how sure Hunter is (`{{hunter.score}}`).",
+          "**Email Verifier** before you send: send only when `{{hunter.status}}` is `valid` (an IF node on `{{hunter.deliverable}}`).",
+          "**Account** shows how many searches and verifications are left this month.",
+        ],
+        tip: "Every lookup uses Hunter credits. Look people up once and keep the result in a Data Table, instead of looking them up again on every run.",
+      },
+      {
+        id: "outreach-rules",
+        title: "Reaching out the right way",
+        points: [
+          "Only write to people with a clear, lawful reason (they asked for help publicly, or it is their work address and your offer fits their job).",
+          "Every email says who you are and has an opt-out line; honour it at once (keep a \"do not contact\" Data Table and check it with Check Row Exists).",
+          "Use Gmail or SMTP for personal outreach, a few emails at a time, written for each person. Resend and SendGrid are for transactional mail and do not allow cold email.",
+          "Put a **Send and Wait for Approval** with Editable Fields before the email, so you read and fix every AI-written message.",
+        ],
+      },
+    ],
+  },
+  {
     id: "integrations",
     title: "Apps, messaging and credentials",
     summary: "Connecting RXJ to the services you use, and what each one needs.",
