@@ -32,6 +32,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { AddCredentialLink } from "@/features/credentials/components/add-credential-link";
 import { useCredentialsByType } from "@/features/credentials/hooks/use-credentials";
 import {
   APPROVAL_CHANNELS,
@@ -538,6 +539,7 @@ export const AIAgentDialog = ({
                             ))}
                           </SelectContent>
                         </Select>
+                        <AddCredentialLink type={approvalCredentialType ?? "SMTP"} />
                         <FormMessage />
                       </FormItem>
                     )}

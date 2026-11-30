@@ -38,7 +38,7 @@ export const NotificationsCard = () => {
                     </p>
                     {settings.data && !settings.data.emailAvailable && (
                         <p className="text-xs text-muted-foreground">
-                            This server has no email service set up (RESEND_API_KEY), so no emails are sent.
+                            Email is not set up yet, so none are sent. Failed runs still show under Executions.
                         </p>
                     )}
                 </div>

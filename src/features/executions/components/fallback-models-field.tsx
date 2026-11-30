@@ -2,6 +2,7 @@
 
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
 import { CredentialType } from "@prisma/client";
+import { AddCredentialLink } from "@/features/credentials/components/add-credential-link";
 import { useCredentialsByType } from "@/features/credentials/hooks/use-credentials";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -142,6 +143,7 @@ export const FallbackModelsField = ({ value, onChange }: Props) => {
                 ))}
               </SelectContent>
             </Select>
+            <AddCredentialLink type={CredentialType.OPENAI_COMPATIBLE} />
           </div>
           {entry.provider && !entry.credentialId && (
             <p className="pl-7 text-xs text-amber-600 dark:text-amber-500">

@@ -63,6 +63,11 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
         description: "The rows Data Table nodes keep, to look at and delete.",
       },
       {
+        slug: "contact-memory",
+        title: "Contact memory",
+        description: "What AI agents remember about each contact, and deleting it.",
+      },
+      {
         slug: "usage",
         title: "Usage",
         description: "What this workspace has used this month, and its limits.",
@@ -88,11 +93,6 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
         title: "RXJ AI included",
         description: "The platform's own model provider, paid for with bought AI credits.",
         adminOnly: true,
-      },
-      {
-        slug: "contact-memory",
-        title: "Contact memory",
-        description: "What AI agents remember about each contact, and deleting it.",
       },
       {
         slug: "ai-budgets",
@@ -126,4 +126,20 @@ export const getSettingsSection = (slug: string): SettingsSection => {
   if (!section) throw new Error(`Unknown settings section: ${slug}`);
 
   return section;
+};
+
+/** The sections whose title or description has every word of the search. */
+export const searchSettings = (groups: SettingsGroup[], query: string): SettingsGroup[] => {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return groups;
+
+  return groups
+    .map((group) => ({
+      ...group,
+      sections: group.sections.filter((section) => {
+        const text = `${section.title} ${section.description} ${group.title}`.toLowerCase();
+        return words.every((word) => text.includes(word));
+      }),
+    }))
+    .filter((group) => group.sections.length > 0);
 };

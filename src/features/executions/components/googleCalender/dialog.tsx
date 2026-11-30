@@ -19,6 +19,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useEffect } from "react";
 import { CredentialType } from "@prisma/client";
+import { AddCredentialLink } from "@/features/credentials/components/add-credential-link";
 import { useCredentialsByType } from "@/features/credentials/hooks/use-credentials";
 
 // UPDATED: Multi-operation dynamic validation schema
@@ -178,6 +179,7 @@ export const GoogleCalendarDialog = ({ open, onOpenChange, onSubmit, defaultValu
                       ))}
                     </SelectContent>
                   </Select>
+                  <AddCredentialLink type={CredentialType.GOOGLE_OAUTH2} />
                   <FormMessage />
                 </FormItem>
               )}

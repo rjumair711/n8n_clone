@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useEffect } from "react";
 import { CredentialType } from "@prisma/client";
+import { AddCredentialLink } from "@/features/credentials/components/add-credential-link";
 import { useCredentialsByType } from "@/features/credentials/hooks/use-credentials";
 
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"] as const;
@@ -254,9 +255,7 @@ export const HttpRequestDialog = ({
                                                 ))}
                                             </SelectContent>
                                         </Select>
-                                        <FormDescription>
-                                            Add one under Credentials if the list is empty.
-                                        </FormDescription>
+                                        <AddCredentialLink type={credentialType ?? CredentialType.HTTP_HEADER_AUTH} />
                                         <FormMessage />
                                     </FormItem>
                                 )}

@@ -37,6 +37,7 @@ export function NodeErrorSettings({ nodeId }: { nodeId: string }) {
                     size="sm"
                     variant="ghost"
                     title="Error handling"
+                    aria-label="Error handling"
                     className={customised ? "text-amber-600" : undefined}
                 >
                     <ShieldAlertIcon className="size-4" />

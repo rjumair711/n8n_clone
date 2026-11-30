@@ -200,7 +200,7 @@ const CHAPTERS = (nodeCount: number): GuideChapter[] => [
           "**Chat Trigger:** a chat with your workflow, in the editor, on a hosted page, or as a widget on your website.",
           "**Form Trigger:** a public form hosted by RXJ (see Forms).",
           "**WhatsApp, Telegram, Messenger and Instagram Triggers:** run on every incoming message; they set `{{chatInput}}` and `{{sessionId}}` for an AI Agent.",
-          "**Gmail Trigger** and **RSS Feed Trigger:** check for new emails or feed items every few minutes.",
+          "**Gmail Trigger** and **RSS Feed Trigger:** check for new emails or feed items every 5 minutes at the most. A schedule you just switched on or changed can take up to 5 minutes to apply.",
           "**Shopify, WooCommerce, Stripe, Typeform and Google Form Triggers:** run on store orders, payments and form answers.",
           "**MCP Server Trigger:** makes the workflow a tool that Claude, Cursor or another AI agent can call.",
           "**Error Trigger:** runs when a workflow fails, so you can send your own alert.",

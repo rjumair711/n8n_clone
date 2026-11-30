@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { useEffect } from "react";
 import { CredentialType } from "@prisma/client";
+import { AddCredentialLink } from "@/features/credentials/components/add-credential-link";
 import { useCredentialsByType } from "@/features/credentials/hooks/use-credentials";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Image from "next/image";
@@ -151,6 +152,7 @@ export const GeminiDialog = ({
                                             ))}
                                         </SelectContent>
                                     </Select>
+                                    <AddCredentialLink type={CredentialType.GEMINI} />
                                     <FormMessage />
                                 </FormItem>
                             )}

@@ -192,6 +192,7 @@ export const CredentialItem = ({
                 </div>
             }
             onRemove={handleRemove}
+            removeWarning="Workflows that use this credential fail until you pick another one in their nodes. This cannot be undone."
             isRemoving={removeCredential.isPending}
         />
     )

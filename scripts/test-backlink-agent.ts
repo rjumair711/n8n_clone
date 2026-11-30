@@ -775,7 +775,7 @@ const main = async () => {
   const { encrypt } = await import("../src/lib/encryption");
   const { inngest } = await import("../src/inngest/client");
   const { executeWorkflow } = await import("../src/inngest/functions");
-  const { gmailTriggerPoll } = await import("../src/inngest/gmail-trigger");
+  const { pollGmailTriggers } = await import("../src/inngest/gmail-trigger");
 
   const prisma = new PrismaClient();
   const run = Math.random().toString(36).slice(2, 10);
@@ -1418,7 +1418,7 @@ const main = async () => {
     const pollStart = Date.now();
 
     // The first poll of a Gmail Trigger only notes the time
-    await handlerOf(gmailTriggerPoll)({ event: { ts: pollStart }, step });
+    await pollGmailTriggers(pollStart, Date.now() + 60_000);
 
     // Prospect A answers in the thread of our email
     receiveReply({
@@ -1430,7 +1430,7 @@ const main = async () => {
     });
 
     sentEvents.length = 0;
-    await handlerOf(gmailTriggerPoll)({ event: { ts: pollStart + 61_000 }, step });
+    await pollGmailTriggers(pollStart + 301_000, Date.now() + 60_000);
 
     const replyEvents = sentEvents.filter((event) => event.data.workflowId === replies);
     const replyRuns: RunOutcome[] = [];
@@ -1495,16 +1495,16 @@ const main = async () => {
       expect(emails().length === 0, `${emails().length} more follow-up(s) were sent: ${describe(mock.timeline)}`);
     });
 
-    // More replies arrive within one minute than a poll handles: every one
+    // More replies arrive within two minutes than a poll handles: every one
     // of them has to start a run, oldest first, over the next polls
-    const BURST = 12;
+    const BURST = 120;
     const burstIds = Array.from({ length: BURST }, (_, index) =>
       receiveReply({
         threadId: `thread-burst-${index}`,
         from: `Reader ${index} <reader${index}@burst.test>`,
         subject: "Hello",
         text: "A message that belongs to no prospect.",
-        at: pollStart + 70_000 + index * 1000,
+        at: pollStart + 310_000 + index * 1000,
       })
     );
 
@@ -1513,11 +1513,11 @@ const main = async () => {
     const startedPerPoll: number[] = [];
     for (const minute of [2, 3, 4]) {
       const before = sentEvents.length;
-      await handlerOf(gmailTriggerPoll)({ event: { ts: pollStart + minute * 61_000 }, step });
+      await pollGmailTriggers(pollStart + minute * 301_000, Date.now() + 60_000);
       startedPerPoll.push(sentEvents.length - before);
     }
 
-    await check("c7", `${BURST} emails in one minute all start a run, oldest first`, () => {
+    await check("c7", `${BURST} emails within two minutes all start a run, oldest first`, () => {
       const started = sentEvents.map((event) =>
         String((event.data.InitialData as { gmail?: { id?: string } } | undefined)?.gmail?.id)
       );

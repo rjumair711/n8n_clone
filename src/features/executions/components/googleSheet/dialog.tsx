@@ -20,6 +20,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useEffect } from "react";
 import { CredentialType } from "@prisma/client";
+import { AddCredentialLink } from "@/features/credentials/components/add-credential-link";
 import { useCredentialsByType } from "@/features/credentials/hooks/use-credentials";
 import { normalizeSheetsOperation, SHEETS_OPERATION_LABELS, SHEETS_OPERATIONS } from "./rows";
 
@@ -180,6 +181,7 @@ export const GoogleSheetsDialog = ({ open, onOpenChange, onSubmit, defaultValues
                       ))}
                     </SelectContent>
                   </Select>
+                  <AddCredentialLink type={CredentialType.GOOGLE_OAUTH2} />
                   <FormMessage />
                 </FormItem>
               )}

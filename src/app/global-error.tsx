@@ -1,7 +1,6 @@
 "use client";
 
 import * as Sentry from "@sentry/nextjs";
-import NextError from "next/error";
 import { useEffect } from "react";
 
 export default function GlobalError({
@@ -16,11 +15,28 @@ export default function GlobalError({
   return (
     <html lang="en">
       <body>
-        {/* `NextError` is the default Next.js error page component. Its type
-        definition requires a `statusCode` prop. However, since the App Router
-        does not expose status codes for errors, we simply pass 0 to render a
-        generic error message. */}
-        <NextError statusCode={0} />
+        {/* The app's own styles may not have loaded: everything is inline */}
+        <main
+          style={{
+            minHeight: "100vh",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 12,
+            padding: 24,
+            textAlign: "center",
+            fontFamily: "system-ui, sans-serif",
+          }}
+        >
+          <strong style={{ fontSize: 24 }}>RXJ</strong>
+          <h1 style={{ fontSize: 20, margin: 0 }}>Something went wrong</h1>
+          <p style={{ margin: 0 }}>Reload the page. If it keeps happening, please contact support.</p>
+          {/* A full reload on purpose: the app itself has crashed */}
+          <button type="button" onClick={() => window.location.reload()} style={{ padding: "8px 16px" }}>
+            Reload
+          </button>
+        </main>
       </body>
     </html>
   );

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useExecutionStore } from "@/features/executions/store/execution-store";
+import { useSaveCanvas } from "@/features/editor/hooks/use-unsaved-changes";
 import { useTRPC } from "@/trpc/client";
 
 // Testing one part of a workflow from the editor: pinning a node's output
@@ -117,7 +118,12 @@ export function NodeTestActions({
         })
     );
 
-    const run = (mode: "node" | "from") => {
+    const { save, isSaving } = useSaveCanvas(workflowId);
+
+    const run = async (mode: "node" | "from") => {
+        // A run uses the saved workflow: what is on the canvas is saved first
+        if (!(await save({ onlyIfChanged: true }))) return;
+
         // The same as the Execute button: the logs and badges start afresh
         resetExecution();
         setExecutionActive(true);
@@ -126,7 +132,7 @@ export function NodeTestActions({
 
     if (!workflowId) return null;
 
-    const busy = pinNode.isPending || unpinNode.isPending || execute.isPending;
+    const busy = pinNode.isPending || unpinNode.isPending || execute.isPending || isSaving;
 
     return (
         <Popover>
@@ -135,6 +141,7 @@ export function NodeTestActions({
                     size="sm"
                     variant="ghost"
                     title="Test data: pin the output, run this node"
+                    aria-label="Test data: pin the output, run this node"
                     className={pin ? "text-violet-600" : undefined}
                 >
                     {pin ? <PinIcon className="size-4" /> : <FlaskConicalIcon className="size-4" />}
@@ -179,8 +186,7 @@ export function NodeTestActions({
                         <p className="text-sm font-medium">Run a part of the workflow</p>
                         <p className="text-xs text-muted-foreground">
                             The nodes before this one are not run: their pinned data, or the
-                            data of their last run, is used. The saved workflow runs, so save
-                            your changes first.
+                            data of their last run, is used. Unsaved changes are saved first.
                         </p>
                         <div className="flex flex-wrap gap-2">
                             <Button size="sm" variant="outline" disabled={busy} onClick={() => run("node")}>

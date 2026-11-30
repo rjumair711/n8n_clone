@@ -15934,12 +15934,12 @@ pour()</code></pre>
       "@/inngest/gmail-trigger"
     );
 
-    assert.equal(GMAIL_MESSAGES_PER_POLL, 10);
+    assert.equal(GMAIL_MESSAGES_PER_POLL, 50);
 
     // Gmail lists the newest first: m25 ... m1
     const listed = Array.from({ length: 25 }, (_, index) => `m${25 - index}`);
 
-    const first = pickGmailBatch(listed, []);
+    const first = pickGmailBatch(listed, [], 10);
     assert.deepEqual(first.batch, ["m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "m10"]);
     assert.equal(first.waiting, 15);
 
@@ -15956,7 +15956,7 @@ pour()</code></pre>
     const moments: (number | undefined)[] = [];
 
     for (const now of [2000, 3000, 4000, 5000]) {
-      const { batch, waiting } = pickGmailBatch(listed, state.seenIds ?? []);
+      const { batch, waiting } = pickGmailBatch(listed, state.seenIds ?? [], 10);
       handled.push(...batch);
       state = nextGmailTriggerState({ state, handledIds: batch, waiting: waiting > 0, now });
       moments.push(state.lastCheckedAt);
@@ -16987,13 +16987,125 @@ pour()</code></pre>
     assert.deepEqual(runs.map((run) => run.toISOString()), ["2026-11-17T04:00:00.000Z", "2026-11-18T04:00:00.000Z"]);
 
     const { readFileSync } = await import("node:fs");
-    const functions = readFileSync("src/inngest/functions.ts", "utf8");
-    assert.match(functions, /isDue = isCronDue\(cronExpression, currentMinute, workflow\.timezone\);/);
+    assert.match(readFileSync("src/inngest/trigger-heartbeat.ts", "utf8"), /dueMinutes\(expression, minutes, timezone\)/);
     const router = readFileSync("src/features/workflows/server/routers.ts", "utf8");
     assert.match(router, /setTimezone: editorProcedure/);
     assert.match(router, /!isValidTimeZone\(timezone\)/);
     // The column is nullable, so the running app is unaffected until it uses it
     assert.match(readFileSync("prisma/schema.prisma", "utf8"), /^\s*timezone\s+String\?/m);
+  });
+
+  await test("heartbeat: every 5 minutes without steps, every schedule minute planned exactly once", async () => {
+    const plan = await import("@/lib/schedule-plan");
+    const { readFileSync } = await import("node:fs");
+    const at = (iso: string) => new Date(iso).getTime();
+    const hhmm = (dates: Date[]) => dates.map((date) => date.toISOString().slice(11, 16));
+
+    assert.equal(plan.HEARTBEAT_CRON, "*/5 * * * *");
+    // A late heartbeat still covers its own five minutes
+    assert.deepEqual(hhmm(plan.heartbeatMinutes(at("2026-11-30T10:05:42Z"))), ["10:05", "10:06", "10:07", "10:08", "10:09"]);
+    // A day of heartbeats covers every minute once
+    const day = Array.from({ length: 288 }, (_, i) => plan.heartbeatMinutes(at("2026-11-30T00:00:03Z") + i * 300_000)).flat();
+    assert.equal(new Set(day.map((minute) => minute.getTime())).size, 1440);
+    assert.equal(day.length, 1440);
+
+    const window = plan.heartbeatMinutes(at("2026-11-30T04:00:00Z"));
+    assert.equal(plan.dueMinutes("* * * * *", window).length, 5);
+    assert.deepEqual(hhmm(plan.dueMinutes("3 9 * * *", window, "Asia/Karachi")), ["04:03"]);
+    assert.deepEqual(plan.dueMinutes("3 9 * * *", window), []);
+    assert.throws(() => plan.dueMinutes("not a cron", window));
+    assert.equal(plan.scheduleExpression({ interval: "0 1 * * *" }), "0 1 * * *");
+    assert.equal(plan.scheduleExpression(null), "*/5 * * * *");
+    assert.equal(plan.scheduledRunId("w1", window[0]), plan.scheduledRunId("w1", new Date(window[0])));
+    assert.notEqual(plan.scheduledRunId("w1", window[0]), plan.scheduledRunId("w1", window[1]));
+
+    // Asked again when the run starts
+    const workflow = { active: true, timezone: "Asia/Karachi", scheduleData: { cronExpression: "3 9 * * *" } as unknown };
+    assert.equal(plan.isScheduledRunStillDue(workflow, window[3]), true);
+    assert.equal(plan.isScheduledRunStillDue({ ...workflow, active: false }, window[3]), false);
+    assert.equal(plan.isScheduledRunStillDue({ ...workflow, scheduleData: { cronExpression: "4 9 * * *" } }, window[3]), false);
+    assert.equal(plan.isScheduledRunStillDue({ ...workflow, scheduleData: undefined }, window[3]), false);
+    assert.equal(plan.isScheduledRunStillDue({ ...workflow, scheduleData: { cronExpression: "bad" } }, window[3]), false);
+    assert.equal(plan.isScheduledRunStillDue(null, window[3]), false);
+
+    assert.deepEqual(plan.rotate([], 0), []);
+    assert.deepEqual(plan.rotate(["a", "b", "c"], 300_000), ["b", "c", "a"]);
+
+    // No steps, and nothing left that runs every minute
+    assert.doesNotMatch(readFileSync("src/inngest/trigger-heartbeat.ts", "utf8"), /step\.run/);
+    for (const file of ["functions", "gmail-trigger", "rss-trigger"]) {
+      assert.doesNotMatch(readFileSync(`src/inngest/${file}.ts`, "utf8"), /cron: "\* \* \* \* \*"/, file);
+    }
+  });
+
+  await test("editor: unsaved changes are noticed, and only what Save stores counts", async () => {
+    const { workflowSignature: sign, leavesEditor } = await import("@/features/editor/lib/workflow-signature");
+    const a = { id: "a", type: "SET", position: { x: 1, y: 2 }, data: { one: 1, two: { x: 1, y: 2 } } };
+    const b = { id: "b", type: "IF", position: { x: 5, y: 6 }, data: {} };
+    const edge = { source: "a", target: "b", sourceHandle: null };
+    const saved = sign([a, b], [edge]);
+
+    // Not changes: order, selection and size, key order, undefined and null
+    assert.equal(sign([b, { ...a, selected: true, measured: { width: 9 } } as typeof a], [edge]), saved);
+    assert.equal(sign([{ ...a, data: { two: { y: 2, x: 1 }, one: 1 } }, b], [{ source: "a", target: "b" }]), saved);
+    assert.equal(sign([{ ...a, data: { ...a.data, gone: undefined } as typeof a.data }, b], [edge]), saved);
+    // Changes
+    assert.notEqual(sign([{ ...a, data: { ...a.data, one: 2 } }, b], [edge]), saved);
+    assert.notEqual(sign([{ ...a, data: { ...a.data, two: { x: 1, y: 3 } } }, b], [edge]), saved);
+    assert.notEqual(sign([{ ...a, position: { x: 2, y: 2 } }, b], [edge]), saved);
+    assert.notEqual(sign([a], [edge]), saved);
+    assert.notEqual(sign([a, b], []), saved);
+    assert.notEqual(sign([a, b], [{ ...edge, sourceHandle: "true" }]), saved);
+
+    const here = { origin: "https://rxj.example", pathname: "/workflows/w1" };
+    const click = { button: 0, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false };
+    assert.equal(leavesEditor({ href: "https://rxj.example/executions" }, here, click), true);
+    assert.equal(leavesEditor({ href: "https://rxj.example/workflows/w1#x" }, here, click), false);
+    assert.equal(leavesEditor({ href: "https://other.example/" }, here, click), false);
+    assert.equal(leavesEditor({ href: "https://rxj.example/a", target: "_blank" }, here, click), false);
+    assert.equal(leavesEditor({ href: "https://rxj.example/a", download: true }, here, click), false);
+    assert.equal(leavesEditor({ href: "https://rxj.example/a" }, here, { ...click, ctrlKey: true }), false);
+
+    // Every way of running from the editor saves first
+    const { readFileSync } = await import("node:fs");
+    for (const file of ["editor/components/execute-workflow-button", "editor/components/chat-panel", "executions/components/node-test-actions"]) {
+      const source = readFileSync(`src/features/${file}.tsx`, "utf8");
+      const saveAt = source.indexOf("await save({ onlyIfChanged: true })");
+      assert.ok(saveAt > 0 && saveAt < Math.max(source.indexOf("executeWorkflow.mutate"), source.indexOf("execute.mutate(")), file);
+    }
+  });
+
+  await test("launch UX: deletes ask, every credential list can add one, settings search, error pages", async () => {
+    const { existsSync, readFileSync } = await import("node:fs");
+    const read = (file: string) => readFileSync(file, "utf8");
+
+    assert.match(read("src/components/entity-components.tsx"), /onSelect=\{\(\) => setConfirming\(true\)\}/);
+    const dialogs = [
+      ...["anthropic", "gemini", "openai", "notion", "telegram", "email", "googleCalender", "googleSheet", "http-request"].map((name) => `src/features/executions/components/${name}/dialog.tsx`),
+      "src/features/executions/components/integration-dialog.tsx",
+      "src/features/executions/components/fallback-models-field.tsx",
+      "src/features/editor/components/agent/dialog.tsx",
+      "src/features/triggers/components/chat-trigger/dialog.tsx",
+    ];
+    for (const file of dialogs) assert.match(read(file), /<AddCredentialLink\s+type=/, file);
+
+    for (const file of ["not-found", "error", "global-error"]) assert.ok(existsSync(`src/app/${file}.tsx`), file);
+    // No link is promised when none can be sent
+    assert.match(read("src/app/(auth)/forgot-password/page.tsx"), /emailAvailable=\{!!process\.env\.RESEND_API_KEY\}/);
+    assert.match(read("src/features/auth/components/forgot-password-form.tsx"), /\{emailAvailable && !sent && \(/);
+    // Customers do not see the names of environment variables
+    for (const file of ["src/features/settings/components/notifications-card.tsx", "src/features/executions/components/core/nodes.tsx"]) {
+      assert.doesNotMatch(read(file), /RESEND_API_KEY|TURNSTILE_S/, file);
+    }
+
+    const { searchSettings, SETTINGS_GROUPS } = await import("@/features/settings/lib/sections");
+    const found = (query: string) => searchSettings(SETTINGS_GROUPS, query).flatMap((group) => group.sections.map((section) => section.slug));
+    assert.equal(searchSettings(SETTINGS_GROUPS, "  "), SETTINGS_GROUPS);
+    assert.deepEqual(found("two-factor"), ["security"]);
+    assert.ok(found("PASSWORD").includes("security"));
+    assert.deepEqual(found("nothing like this"), []);
+    const workspace = SETTINGS_GROUPS.find((group) => group.title === "Workspace");
+    assert.ok(workspace?.sections.some((section) => section.slug === "contact-memory"));
   });
 
   await test("failure alert emails: who gets one, and what it says", async () => {

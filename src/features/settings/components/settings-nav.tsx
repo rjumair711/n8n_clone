@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SELF_HOSTED } from "@/config/self-hosted";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
-import { SETTINGS_GROUPS, settingsHref } from "../lib/sections";
+import { searchSettings, SETTINGS_GROUPS, settingsHref } from "../lib/sections";
 
 const isActive = (pathname: string, slug: string) => pathname === settingsHref(slug);
 
@@ -24,7 +25,8 @@ export const SettingsNav = () => {
     const { data: security } = useQuery(trpc.settings.getSecurity.queryOptions());
     const isAdmin = !!security?.isAdmin;
 
-    const groups = useMemo(
+    const [query, setQuery] = useState("");
+    const allGroups = useMemo(
         () =>
             SETTINGS_GROUPS.map((group) => ({
                 ...group,
@@ -35,6 +37,7 @@ export const SettingsNav = () => {
             })).filter((group) => group.sections.length > 0),
         [isAdmin]
     );
+    const groups = useMemo(() => searchSettings(allGroups, query), [allGroups, query]);
     const sections = useMemo(() => groups.flatMap((group) => group.sections), [groups]);
 
     // The open tab is scrolled into view on phones
@@ -43,10 +46,26 @@ export const SettingsNav = () => {
         active?.scrollIntoView({ block: "nearest", inline: "center" });
     }, [pathname]);
 
+    const search = (
+        <Input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search settings"
+            aria-label="Search settings"
+            className="h-8"
+        />
+    );
+    const nothingFound = groups.length === 0 && (
+        <p className="px-3 text-sm text-muted-foreground">No settings found.</p>
+    );
+
     return (
         <>
             <nav aria-label="Settings" className="hidden w-52 shrink-0 md:block">
                 <div className="sticky top-6 space-y-5">
+                    {search}
+                    {nothingFound}
                     {groups.map((group) => (
                         <div key={group.title}>
                             <p className="px-3 pb-1.5 text-xs font-medium text-muted-foreground">
@@ -79,6 +98,10 @@ export const SettingsNav = () => {
                 </div>
             </nav>
 
+            <div className="space-y-2 md:hidden">
+                {search}
+                {nothingFound}
+            </div>
             <div
                 ref={tabs}
                 role="navigation"

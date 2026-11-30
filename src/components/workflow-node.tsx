@@ -41,7 +41,7 @@ showToolbar = true,
         <>
             {showToolbar && (
                 <NodeToolbar>
-                    <Button size="sm" variant="ghost" onClick={onSettings}>
+                    <Button size="sm" variant="ghost" onClick={onSettings} title="Settings" aria-label={`Settings of ${name ?? "this node"}`}>
                         <SettingsIcon className="size-4" />
                     </Button>
                     {extraActions}
@@ -54,7 +54,7 @@ showToolbar = true,
                     >
                         <BookOpenIcon className="size-4" />
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={onDelete}>
+                    <Button size="sm" variant="ghost" onClick={onDelete} title="Delete (Ctrl+Z brings it back)" aria-label={`Delete ${name ?? "this node"}`}>
                         <TrashIcon className="size-4" />
                     </Button>
                 </NodeToolbar>

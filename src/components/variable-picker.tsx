@@ -30,6 +30,9 @@ export const VariablePickerProvider = ({
     </VariablePickerContext.Provider>
 );
 
+/** Whether a component is inside the workflow editor. */
+export const useInWorkflowEditor = () => useContext(VariablePickerContext) !== null;
+
 type InsertMode = "variable" | "path";
 type EditableField = HTMLInputElement | HTMLTextAreaElement;
 
