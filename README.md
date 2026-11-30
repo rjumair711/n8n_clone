@@ -697,7 +697,7 @@ The Google Sheets node has five operations, like n8n's. Row 1 of the tab holds t
 
 | Operation | Fields | Output |
 | --------- | ------ | ------ |
-| Append Row | Row Values, comma-separated (as before) | `{ updatedRange, updatedRows, updatedCells }` |
+| Append Row | Row Values, comma-separated: one per column. A comma inside a `{{variable}}`'s value stays in its cell; a template with no comma of its own (`{{line}}`) spreads its value over columns as before | `{ updatedRange, updatedRows, updatedCells }` |
 | Get Rows | optional Filter Column and Filter Value | `{ rows, count }`. Each row is an object by column name with `row_number`. Add a Split Out on `sheetsResult.rows` to run the next nodes once per row |
 | Lookup Row | Column to Match On, Value to Match | `{ found, row, rowNumber, matches }`; `row` is `null` when nothing matches |
 | Update Row | Column to Match On, Value to Match, Values to Set | changes the cells of the **first** matching row only and leaves its other columns (and formulas) alone. `{ updated, rowNumber, row, matches }`; `updated: false` when nothing matches (not an error) |
@@ -707,7 +707,8 @@ The Google Sheets node has five operations, like n8n's. Row 1 of the tab holds t
 * A value equals when both, trimmed, are the same text as Google Sheets shows it (formatted values).
 * Blank headings are named after their column letter (`C`), a repeated heading gets `_2`. Empty rows are skipped.
 * Get Rows returns at most 3 MB of rows, then says `truncated: true` with a warning; filter to get fewer.
-* Nodes saved before these operations existed keep appending exactly as before. As an AI Agent tool, Get Rows and Lookup count as Read tools; the others as Write.
+* **Values are written as typed, never as formulas from data.** Nothing is HTML-escaped (`O'Brien & Sons`, not `O&#x27;Brien &amp;`). Every write uses USER_ENTERED, so dates and numbers are recognised; a value from data that starts like a formula (`=`, `+`, `-`, `@`) is written as text (a leading apostrophe Sheets does not show), so a form answer like `=IMPORTXML(...)` cannot run in the sheet. Plain numbers (`-500`, `+923001234567`) stay numbers, and a formula typed in the node itself (`=TODAY()`) still works (`googleSheet/row-values.ts`).
+* Nodes saved before these operations existed keep appending as before. As an AI Agent tool, Get Rows and Lookup count as Read tools; the others as Write.
 
 ## Google Calendar: List Events
 

@@ -491,7 +491,7 @@ export const MANUAL_SPECS: Record<string, ManualSpec> = {
       {
         name: "rowData",
         type: "text",
-        description: "append only: the values of the new row, comma-separated, one per column.",
+        description: "append only: the values of the new row, comma-separated, one per column. A comma inside a {{variable}}'s value stays in its cell; values are not HTML-escaped, and a value from data that looks like a formula is kept as text.",
         example: "{{form.name}}, {{form.email}}",
       },
       {
