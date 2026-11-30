@@ -56,9 +56,9 @@ export const EditorHelpButton = ({ workflowId }: { workflowId: string }) => {
         <>
             <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
-                    <Button size="sm" variant="ghost" title="The Platform guide, or contact support">
+                    <Button size="sm" variant="ghost" title="The Platform guide, or contact support" aria-label="Help">
                         <LifeBuoyIcon className="size-4" />
-                        Help
+                        <span className="hidden lg:inline">Help</span>
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">

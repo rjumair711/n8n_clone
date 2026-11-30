@@ -1118,7 +1118,7 @@ export const formTriggerConfig: IntegrationConfig = {
       type: "switch",
       defaultValue: "false",
       description:
-        "Visitors pass a Turnstile check before they can submit. Needs TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY on the server; without them the form works without the check.",
+        "Visitors pass a Turnstile check before they can submit. Where Turnstile is not set up, the form works without the check.",
     },
   ],
 };

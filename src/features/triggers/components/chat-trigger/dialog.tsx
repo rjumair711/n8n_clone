@@ -15,6 +15,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
+import { AddCredentialLink } from "@/features/credentials/components/add-credential-link";
 import { useCredentialsByType } from "@/features/credentials/hooks/use-credentials";
 import {
     CHAT_DIRECTIONS,
@@ -390,6 +391,7 @@ export const ChatTriggerDialog = ({
                                                             ))}
                                                         </SelectContent>
                                                     </Select>
+                                                    <AddCredentialLink type={values.handoffChannel === "whatsapp" ? "WHATSAPP" : "SMTP"} />
                                                 </div>
 
                                                 <div className="space-y-1.5">

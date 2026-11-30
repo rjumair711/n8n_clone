@@ -21,6 +21,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useEffect } from "react";
 import { CredentialType } from "@prisma/client";
+import { AddCredentialLink } from "@/features/credentials/components/add-credential-link";
 import { useCredentialsByType } from "@/features/credentials/hooks/use-credentials";
 
 const formSchema = z.object({
@@ -113,6 +114,7 @@ export const EmailDialog = ({
                       ))}
                     </SelectContent>
                   </Select>
+                  <AddCredentialLink type={CredentialType.SMTP} />
                   <FormMessage />
                 </FormItem>
               )}

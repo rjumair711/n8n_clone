@@ -15,6 +15,7 @@ import {
 import { NodeType } from "@prisma/client";
 
 import { useExecutionStore } from "@/features/executions/store/execution-store";
+import { useSaveCanvas } from "../hooks/use-unsaved-changes";
 import { useUpgradeModal } from "@/hooks/use-upgrade-modal";
 
 // Triggers the Execute button knows how to start
@@ -56,6 +57,7 @@ export const ExecuteWorkflowButton = ({
         useExecuteWorkflow();
 
     const { handleError, modal } = useUpgradeModal();
+    const { save, isSaving } = useSaveCanvas(workflowId);
 
     const {
         resetExecution,
@@ -65,7 +67,7 @@ export const ExecuteWorkflowButton = ({
         useExecutionStore();
 
     const handleExecute =
-        () => {
+        async () => {
 
             if (!trigger) return;
 
@@ -74,6 +76,9 @@ export const ExecuteWorkflowButton = ({
                 onOpenChat();
                 return;
             }
+
+            // A run uses the saved workflow: what is on the canvas is saved first
+            if (!(await save({ onlyIfChanged: true }))) return;
 
             // Reset previous execution state
             resetExecution();
@@ -126,10 +131,11 @@ export const ExecuteWorkflowButton = ({
             onClick={handleExecute}
             disabled={
                 !trigger ||
-                executeWorkflow.isPending
+                executeWorkflow.isPending ||
+                isSaving
             }
         >
-            {executeWorkflow.isPending ? (
+            {executeWorkflow.isPending || isSaving ? (
                 <LoaderCircle className="size-4 animate-spin" />
             ) : (
                 <FlaskConicalIcon className="size-4" />

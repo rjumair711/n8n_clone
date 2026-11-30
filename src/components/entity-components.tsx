@@ -13,6 +13,16 @@ import {
 import React from "react";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardDescription, CardTitle } from "./ui/card";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "./ui/alert-dialog";
 import { DropdownMenu } from "./ui/dropdown-menu";
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 
@@ -308,6 +318,8 @@ interface EntityItemProps {
     menuItems?: React.ReactNode;
     onRemove?: () => void | Promise<void>;
     isRemoving?: boolean;
+    // What else is lost, shown when asking before deleting
+    removeWarning?: string;
     className?: string
 }
 
@@ -320,27 +332,18 @@ export const EntityItem = ({
     actions,
     menuItems,
     onRemove,
+    removeWarning,
     isRemoving,
     className
 }: EntityItemProps) => {
 
 
-    const handleRemove = async (e: React.MouseEvent) => {
-        e.preventDefault()
-        e.stopPropagation()
-
-        if (isRemoving) {
-            return;
-        }
-
-        if (onRemove) {
-            await onRemove()
-        }
-    }
+    const [confirming, setConfirming] = React.useState(false)
 
     return (
-        // Default prefetch: only the page's shell. A full prefetch here fetched
-        // every row's page, data included, as soon as the list was on screen
+        <>
+        {/* Default prefetch: only the page's shell. A full prefetch here fetched
+            every row's page, data included, as soon as the list was on screen */}
         <Link href={href}>
             <Card className={cn(
                 "p-4 shadow-none hover:shadow cursor-pointer",
@@ -371,6 +374,7 @@ export const EntityItem = ({
                                         <Button
                                             size="icon"
                                             variant="ghost"
+                                            aria-label={`Actions for ${title}`}
                                             onClick={(e) => e.stopPropagation()}
                                         >
                                             <MoreVerticalIcon className="size-4" />
@@ -381,7 +385,10 @@ export const EntityItem = ({
                                         onClick={(e) => e.stopPropagation()}
                                     >
                                         {menuItems}
-                                        <DropdownMenuItem onClick={handleRemove}>
+                                        <DropdownMenuItem
+                                            disabled={isRemoving}
+                                            onSelect={() => setConfirming(true)}
+                                        >
                                             <TrashIcon className="size-4" />
                                             Delete
                                         </DropdownMenuItem>
@@ -394,5 +401,25 @@ export const EntityItem = ({
                 </CardContent>
             </Card>
         </Link>
+        {/* Outside the link, so its buttons do not open the row */}
+        {onRemove && (
+            <AlertDialog open={confirming} onOpenChange={setConfirming}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Delete &quot;{title}&quot;?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            {removeWarning ?? "This cannot be undone."}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction variant="destructive" onClick={() => onRemove()}>
+                            Delete
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        )}
+        </>
     )
 }

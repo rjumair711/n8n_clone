@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { useEffect } from "react";
+import { AddCredentialLink } from "@/features/credentials/components/add-credential-link";
 import { useCredentialsByType } from "@/features/credentials/hooks/use-credentials";
 import { CredentialType } from "@prisma/client";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -153,6 +154,7 @@ export const NotionDialog = ({
                                             ))}
                                         </SelectContent>
                                     </Select>
+                                    <AddCredentialLink type={CredentialType.NOTION} />
                                     <FormDescription>
                                         Choose the authorized integration token saved in your global Credentials.
                                     </FormDescription>

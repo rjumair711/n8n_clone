@@ -22,6 +22,8 @@ import {
 
 import { nodeComponents } from "@/config/node-components";
 import { AddNodeButton } from "./add-node-button";
+import { LeaveGuard } from "./leave-guard";
+import { useTrackUnsavedChanges } from "../hooks/use-unsaved-changes";
 import { useSetAtom } from "jotai";
 import { editorAtom } from "../store/atoms";
 import { NodeType } from "@prisma/client";
@@ -105,6 +107,7 @@ export const Editor = ({ workflowId }: { workflowId: string }) => {
         )
     );
     const [edges, setEdges] = useState<Edge[]>(workflow.edges);
+    useTrackUnsavedChanges(nodes, edges);
 
     // 2. Added State to manage active dialog config targets
     const [editingNode, setEditingNode] = useState<Node | null>(null);
@@ -392,6 +395,7 @@ export const Editor = ({ workflowId }: { workflowId: string }) => {
     // =====================================
     return (
         <VariablePickerProvider workflowId={workflowId}>
+        <LeaveGuard workflowId={workflowId} />
         <div className="flex h-full w-full overflow-hidden">
 
             <div className="relative h-full min-w-0 flex-1 overflow-hidden">

@@ -17038,6 +17038,76 @@ pour()</code></pre>
     }
   });
 
+  await test("editor: unsaved changes are noticed, and only what Save stores counts", async () => {
+    const { workflowSignature: sign, leavesEditor } = await import("@/features/editor/lib/workflow-signature");
+    const a = { id: "a", type: "SET", position: { x: 1, y: 2 }, data: { one: 1, two: { x: 1, y: 2 } } };
+    const b = { id: "b", type: "IF", position: { x: 5, y: 6 }, data: {} };
+    const edge = { source: "a", target: "b", sourceHandle: null };
+    const saved = sign([a, b], [edge]);
+
+    // Not changes: order, selection and size, key order, undefined and null
+    assert.equal(sign([b, { ...a, selected: true, measured: { width: 9 } } as typeof a], [edge]), saved);
+    assert.equal(sign([{ ...a, data: { two: { y: 2, x: 1 }, one: 1 } }, b], [{ source: "a", target: "b" }]), saved);
+    assert.equal(sign([{ ...a, data: { ...a.data, gone: undefined } as typeof a.data }, b], [edge]), saved);
+    // Changes
+    assert.notEqual(sign([{ ...a, data: { ...a.data, one: 2 } }, b], [edge]), saved);
+    assert.notEqual(sign([{ ...a, data: { ...a.data, two: { x: 1, y: 3 } } }, b], [edge]), saved);
+    assert.notEqual(sign([{ ...a, position: { x: 2, y: 2 } }, b], [edge]), saved);
+    assert.notEqual(sign([a], [edge]), saved);
+    assert.notEqual(sign([a, b], []), saved);
+    assert.notEqual(sign([a, b], [{ ...edge, sourceHandle: "true" }]), saved);
+
+    const here = { origin: "https://rxj.example", pathname: "/workflows/w1" };
+    const click = { button: 0, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false };
+    assert.equal(leavesEditor({ href: "https://rxj.example/executions" }, here, click), true);
+    assert.equal(leavesEditor({ href: "https://rxj.example/workflows/w1#x" }, here, click), false);
+    assert.equal(leavesEditor({ href: "https://other.example/" }, here, click), false);
+    assert.equal(leavesEditor({ href: "https://rxj.example/a", target: "_blank" }, here, click), false);
+    assert.equal(leavesEditor({ href: "https://rxj.example/a", download: true }, here, click), false);
+    assert.equal(leavesEditor({ href: "https://rxj.example/a" }, here, { ...click, ctrlKey: true }), false);
+
+    // Every way of running from the editor saves first
+    const { readFileSync } = await import("node:fs");
+    for (const file of ["editor/components/execute-workflow-button", "editor/components/chat-panel", "executions/components/node-test-actions"]) {
+      const source = readFileSync(`src/features/${file}.tsx`, "utf8");
+      const saveAt = source.indexOf("await save({ onlyIfChanged: true })");
+      assert.ok(saveAt > 0 && saveAt < Math.max(source.indexOf("executeWorkflow.mutate"), source.indexOf("execute.mutate(")), file);
+    }
+  });
+
+  await test("launch UX: deletes ask, every credential list can add one, settings search, error pages", async () => {
+    const { existsSync, readFileSync } = await import("node:fs");
+    const read = (file: string) => readFileSync(file, "utf8");
+
+    assert.match(read("src/components/entity-components.tsx"), /onSelect=\{\(\) => setConfirming\(true\)\}/);
+    const dialogs = [
+      ...["anthropic", "gemini", "openai", "notion", "telegram", "email", "googleCalender", "googleSheet", "http-request"].map((name) => `src/features/executions/components/${name}/dialog.tsx`),
+      "src/features/executions/components/integration-dialog.tsx",
+      "src/features/executions/components/fallback-models-field.tsx",
+      "src/features/editor/components/agent/dialog.tsx",
+      "src/features/triggers/components/chat-trigger/dialog.tsx",
+    ];
+    for (const file of dialogs) assert.match(read(file), /<AddCredentialLink\s+type=/, file);
+
+    for (const file of ["not-found", "error", "global-error"]) assert.ok(existsSync(`src/app/${file}.tsx`), file);
+    // No link is promised when none can be sent
+    assert.match(read("src/app/(auth)/forgot-password/page.tsx"), /emailAvailable=\{!!process\.env\.RESEND_API_KEY\}/);
+    assert.match(read("src/features/auth/components/forgot-password-form.tsx"), /\{emailAvailable && !sent && \(/);
+    // Customers do not see the names of environment variables
+    for (const file of ["src/features/settings/components/notifications-card.tsx", "src/features/executions/components/core/nodes.tsx"]) {
+      assert.doesNotMatch(read(file), /RESEND_API_KEY|TURNSTILE_S/, file);
+    }
+
+    const { searchSettings, SETTINGS_GROUPS } = await import("@/features/settings/lib/sections");
+    const found = (query: string) => searchSettings(SETTINGS_GROUPS, query).flatMap((group) => group.sections.map((section) => section.slug));
+    assert.equal(searchSettings(SETTINGS_GROUPS, "  "), SETTINGS_GROUPS);
+    assert.deepEqual(found("two-factor"), ["security"]);
+    assert.ok(found("PASSWORD").includes("security"));
+    assert.deepEqual(found("nothing like this"), []);
+    const workspace = SETTINGS_GROUPS.find((group) => group.title === "Workspace");
+    assert.ok(workspace?.sections.some((section) => section.slug === "contact-memory"));
+  });
+
   await test("failure alert emails: who gets one, and what it says", async () => {
     const alerts = await import("@/lib/failure-alerts");
     for (const source of ["manual", "manual-test", "evaluation"]) assert.equal(alerts.shouldAlertForSource(source), false, source);

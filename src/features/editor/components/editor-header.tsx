@@ -5,16 +5,15 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SidebarTrigger } from '@/components/ui/sidebar'
 import { Switch } from '@/components/ui/switch'
-import { useDuplicateWorkflow, useExportWorkflow, useSetSaveExecutionData, useSetWorkflowActive, useSuspenseWorkflow, useUpdateWorkflow, useUpdateWorkflowName } from '@/features/workflows/hooks/use-workflows'
+import { useDuplicateWorkflow, useExportWorkflow, useSetSaveExecutionData, useSetWorkflowActive, useSuspenseWorkflow, useUpdateWorkflowName } from '@/features/workflows/hooks/use-workflows'
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { WorkflowBudgetDialog } from '@/features/ai-usage/components/workflow-budget-dialog'
-import { useAtomValue } from 'jotai'
 import { FlaskConicalIcon, SaveIcon, SettingsIcon, Workflow } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { useEffect, useRef, useState } from 'react'
-import { editorAtom } from '../store/atoms'
+import { useHasUnsavedChanges, useSaveCanvas } from '../hooks/use-unsaved-changes'
 import { VersionHistory } from '@/features/workflows/components/version-history'
 import { WorkflowTimezoneDialog } from '@/features/workflows/components/workflow-timezone-dialog'
 import { EditorHelpButton } from '@/features/support/components/editor-help-button'
@@ -22,30 +21,22 @@ import { EditorHelpButton } from '@/features/support/components/editor-help-butt
 
 
 export const EditorSaveButton = ({ workflowId }: { workflowId: string }) => {
-
-    const editor = useAtomValue(editorAtom)
-    const saveWorkflow = useUpdateWorkflow()
-
-    const handleSave = () => {
-        if (!editor) {
-            return;
-        }
-
-        const nodes = editor.getNodes()
-        const edges = editor.getEdges()
-
-        saveWorkflow.mutate({
-            id: workflowId,
-            nodes,
-            edges,
-        })
-    }
+    const unsaved = useHasUnsavedChanges()
+    const { save, isSaving } = useSaveCanvas(workflowId)
 
     return (
-        <div>
-            <Button size="sm" onClick={handleSave} disabled={saveWorkflow.isPending}>
+        <div className="flex shrink-0 items-center gap-2">
+            {unsaved && (
+                <span role="status" className="hidden whitespace-nowrap text-xs text-amber-600 lg:inline">
+                    Unsaved changes
+                </span>
+            )}
+            <Button size="sm" onClick={() => save()} disabled={isSaving} className="relative" aria-label={unsaved ? "Save (unsaved changes)" : "Save"}>
                 <SaveIcon className='size-4' />
-                Save
+                <span className="hidden sm:inline">Save</span>
+                {unsaved && (
+                    <span aria-hidden className="absolute -right-1 -top-1 size-2.5 rounded-full bg-amber-500 ring-2 ring-background" />
+                )}
             </Button>
         </div>
     )
@@ -59,6 +50,7 @@ export const EditorSettingsMenu = ({ workflowId }: { workflowId: string }) => {
     const exportWorkflow = useExportWorkflow()
     const duplicateWorkflow = useDuplicateWorkflow()
     const router = useRouter()
+    const unsaved = useHasUnsavedChanges()
     const [budgetOpen, setBudgetOpen] = useState(false)
     const [timezoneOpen, setTimezoneOpen] = useState(false)
 
@@ -77,7 +69,7 @@ export const EditorSettingsMenu = ({ workflowId }: { workflowId: string }) => {
         />
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button size="icon" variant="ghost" title="Workflow settings" className='ml-auto'>
+                <Button size="icon" variant="ghost" title="Workflow settings" aria-label="Workflow settings" className='ml-auto shrink-0'>
                     <SettingsIcon className='size-4' />
                 </Button>
             </DropdownMenuTrigger>
@@ -112,12 +104,17 @@ export const EditorSettingsMenu = ({ workflowId }: { workflowId: string }) => {
                     </div>
                 </DropdownMenuItem>
                 <DropdownMenuItem
-                    onSelect={() =>
+                    onSelect={() => {
+                        // The copy opens in this tab, and is made of what is saved
+                        if (unsaved) {
+                            toast.info("Save your changes first")
+                            return
+                        }
                         duplicateWorkflow.mutate({ id: workflowId }, {
                             onSuccess: (copy) => router.push(`/workflows/${copy.id}`),
                             onError: (error) => toast.error(`Failed to duplicate: ${error.message}`),
                         })
-                    }
+                    }}
                     disabled={duplicateWorkflow.isPending}
                     className='items-start pl-8'
                 >
@@ -140,6 +137,10 @@ export const EditorSettingsMenu = ({ workflowId }: { workflowId: string }) => {
                             Secrets and webhook URLs are left out.
                         </p>
                     </div>
+                </DropdownMenuItem>
+                {/* Its button in the header is hidden on phones */}
+                <DropdownMenuItem asChild className='items-start pl-8 sm:hidden'>
+                    <Link href={`/workflows/${workflowId}/evaluations`}>Evaluations</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                     onSelect={() => setBudgetOpen(true)}
@@ -169,11 +170,12 @@ export const EditorActiveToggle = ({ workflowId }: { workflowId: string }) => {
             className='flex items-center gap-2 text-sm cursor-pointer select-none'
             title='Active workflows run from their schedule and webhook triggers'
         >
-            <span className={workflow.active ? 'font-medium' : 'text-muted-foreground'}>
+            <span className={`hidden sm:inline ${workflow.active ? 'font-medium' : 'text-muted-foreground'}`}>
                 {workflow.active ? 'Active' : 'Inactive'}
             </span>
             <Switch
                 checked={workflow.active}
+                aria-label="Active"
                 disabled={setActive.isPending}
                 onCheckedChange={(active) => setActive.mutate({ id: workflowId, active })}
             />
@@ -249,8 +251,9 @@ export const EditorNameInput = ({ workflowId }: { workflowId: string }) => {
     return (
         <BreadcrumbItem
             onClick={() => setIsEditing(true)}
-            className="transition-colors cursor-pointer hover:text-foreground">
-            {workflow.name}
+            title={workflow.name}
+            className="min-w-0 transition-colors cursor-pointer hover:text-foreground">
+            <span className="truncate">{workflow.name}</span>
         </BreadcrumbItem>
     )
 }
@@ -258,16 +261,16 @@ export const EditorNameInput = ({ workflowId }: { workflowId: string }) => {
 
 export const EditorBreadcrumbs = ({ workflowId }: { workflowId: string }) => {
     return (
-        <Breadcrumb>
-            <BreadcrumbList>
-                <BreadcrumbItem>
+        <Breadcrumb className="min-w-0">
+            <BreadcrumbList className="flex-nowrap">
+                <BreadcrumbItem className="hidden md:inline-flex">
                     <BreadcrumbLink asChild>
                         <Link prefetch href="/workflows">
                             Workflows
                         </Link>
                     </BreadcrumbLink>
                 </BreadcrumbItem>
-                <BreadcrumbSeparator />
+                <BreadcrumbSeparator className="hidden md:block" />
                 <EditorNameInput workflowId={workflowId} />
             </BreadcrumbList>
         </Breadcrumb>
@@ -277,17 +280,17 @@ export const EditorBreadcrumbs = ({ workflowId }: { workflowId: string }) => {
 
 export const EditorHeader = ({ workflowId }: { workflowId: string }) => {
     return (
-        <header className='flex h-14 shrink-0 items-center gap-2 border-b px-4 bg-background'>
+        <header className='flex h-14 shrink-0 items-center gap-2 border-b px-2 sm:px-4 bg-background'>
             <SidebarTrigger />
-            <div className='flex flex-row items-center justify-between gap-x-4 w-full'>
+            <div className='flex flex-row items-center justify-between gap-x-1 sm:gap-x-2 lg:gap-x-4 min-w-0 flex-1'>
                 <EditorBreadcrumbs workflowId={workflowId} />
                 <EditorSettingsMenu workflowId={workflowId} />
                 <EditorActiveToggle workflowId={workflowId} />
                 <VersionHistory workflowId={workflowId} />
-                <Button size="sm" variant="outline" asChild title="Evaluations: test this workflow over a dataset">
+                <Button size="sm" variant="outline" asChild className="hidden sm:inline-flex" title="Evaluations: test this workflow over a dataset">
                     <Link href={`/workflows/${workflowId}/evaluations`}>
                         <FlaskConicalIcon className="size-4" />
-                        Evaluations
+                        <span className="hidden lg:inline">Evaluations</span>
                     </Link>
                 </Button>
                 <EditorHelpButton workflowId={workflowId} />

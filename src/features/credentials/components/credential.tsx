@@ -434,9 +434,11 @@ interface CredentialFormProps {
     // The saved secret itself is never sent to the browser
     hasSecret?: boolean;
   };
+  // For a new credential: the kind to start with
+  initialType?: CredentialType;
 }
 
-export const CredentialForm = ({ initialData }: CredentialFormProps) => {
+export const CredentialForm = ({ initialData, initialType }: CredentialFormProps) => {
   const router = useRouter();
   const createCredential = useCreateCredential();
   const updateCredential = useUpdateCredential();
@@ -447,7 +449,7 @@ export const CredentialForm = ({ initialData }: CredentialFormProps) => {
     resolver: zodResolver(formSchema), // FIX: Removed 'as any' since types align perfectly now
     defaultValues: {
       name: initialData?.name ?? "",
-      type: initialData?.type ?? CredentialType.OPENAI,
+      type: initialData?.type ?? initialType ?? CredentialType.OPENAI,
       value: "",
     },
   });

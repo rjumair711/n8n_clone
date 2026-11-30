@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { useEffect } from "react";
 import Image from "next/image";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AddCredentialLink } from "@/features/credentials/components/add-credential-link";
 import { useCredentialsByType } from "@/features/credentials/hooks/use-credentials";
 import { CredentialType } from "@prisma/client";
 
@@ -152,6 +153,7 @@ export const AnthropicDialog = ({
                                             ))}
                                         </SelectContent>
                                     </Select>
+                                    <AddCredentialLink type={CredentialType.ANTHROPIC} />
                                     <FormMessage />
                                 </FormItem>
                             )}

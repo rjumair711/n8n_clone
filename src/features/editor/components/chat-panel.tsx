@@ -17,6 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
 import { useExecuteWorkflow } from "@/features/workflows/hooks/use-workflows";
+import { useSaveCanvas } from "../hooks/use-unsaved-changes";
 import { useExecutionStore } from "@/features/executions/store/execution-store";
 
 type ChatMessage = {
@@ -56,6 +57,7 @@ export const ChatPanel = ({
     const trpc = useTRPC();
     const queryClient = useQueryClient();
     const executeWorkflow = useExecuteWorkflow();
+    const { save } = useSaveCanvas(workflowId);
 
     const { resetExecution, setExecutionActive, setExecutionId } = useExecutionStore();
 
@@ -100,9 +102,16 @@ export const ChatPanel = ({
         const message = draft.trim();
         if (!message || isWaiting) return;
 
+        setIsWaiting(true);
+
+        // A run uses the saved workflow: what is on the canvas is saved first
+        if (!(await save({ onlyIfChanged: true }))) {
+            setIsWaiting(false);
+            return;
+        }
+
         setDraft("");
         addMessage("user", message);
-        setIsWaiting(true);
 
         // Show live node status on the canvas, like the Execute button does
         resetExecution();

@@ -64,9 +64,9 @@ export const VersionHistory = ({ workflowId }: { workflowId: string }) => {
         <>
             <Sheet open={open} onOpenChange={setOpen}>
                 <SheetTrigger asChild>
-                    <Button size="sm" variant="outline" title="Version history">
+                    <Button size="sm" variant="outline" title="Version history" aria-label="Version history">
                         <HistoryIcon className="size-4" />
-                        History
+                        <span className="hidden lg:inline">History</span>
                     </Button>
                 </SheetTrigger>
                 <SheetContent className="flex w-full flex-col gap-0 sm:max-w-md">

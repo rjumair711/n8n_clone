@@ -19,11 +19,13 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { CopyField } from "@/components/copy-field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { useEffect } from "react";
+import { AddCredentialLink } from "@/features/credentials/components/add-credential-link";
 import { useCredentialsByType } from "@/features/credentials/hooks/use-credentials";
 import type { CredentialType } from "@prisma/client";
 import {
@@ -249,6 +251,7 @@ const CredentialSelect = ({
   const { data: credentials, isLoading } = useCredentialsByType(type);
 
   return (
+    <>
     <Select
       onValueChange={onChange}
       value={value}
@@ -275,6 +278,8 @@ const CredentialSelect = ({
         ))}
       </SelectContent>
     </Select>
+    <AddCredentialLink type={type} />
+    </>
   );
 };
 
@@ -430,49 +435,27 @@ export const IntegrationDialog = ({
             className="space-y-6 mt-4 pb-2"
           >
             {webhookUrl && (
-              <div className="space-y-2">
-                <FormLabel>Webhook URL</FormLabel>
-                <Input
-                  value={webhookUrl}
-                  readOnly
-                  className="font-mono text-sm"
-                  onFocus={(event) => event.target.select()}
-                />
-                <p className="text-sm text-muted-foreground">
-                  Paste this as the Callback URL in the other service.
-                </p>
-              </div>
+              <CopyField
+                label="Webhook URL"
+                value={webhookUrl}
+                help="Paste this as the Callback URL in the other service."
+              />
             )}
 
             {endpointUrl && (
-              <div className="space-y-2">
-                <FormLabel>{config.endpointUrl?.label}</FormLabel>
-                <Input
-                  value={endpointUrl}
-                  readOnly
-                  className="font-mono text-sm"
-                  onFocus={(event) => event.target.select()}
-                />
-                <p className="text-sm text-muted-foreground">
-                  {config.endpointUrl?.help}
-                </p>
-              </div>
+              <CopyField
+                label={config.endpointUrl?.label}
+                value={endpointUrl}
+                help={config.endpointUrl?.help}
+              />
             )}
 
             {formUrl && (
-              <div className="space-y-2">
-                <FormLabel>Form URL</FormLabel>
-                <Input
-                  value={formUrl}
-                  readOnly
-                  className="font-mono text-sm"
-                  onFocus={(event) => event.target.select()}
-                />
-                <p className="text-sm text-muted-foreground">
-                  The public address of this form. It works once the workflow
-                  is saved and active.
-                </p>
-              </div>
+              <CopyField
+                label="Form URL"
+                value={formUrl}
+                help="The public address of this form. It works once the workflow is saved and active."
+              />
             )}
 
             {config.defaultVariableName && (
@@ -566,6 +549,7 @@ export const IntegrationDialog = ({
                       ))}
                     </SelectContent>
                   </Select>
+                  <AddCredentialLink type={credentialType} />
                   <FormDescription>
                     {usesIncluded && (
                       <>
@@ -574,7 +558,6 @@ export const IntegrationDialog = ({
                       </>
                     )}
                     {config.credentialHelp ? `${config.credentialHelp} ` : ""}
-                    Add one under Credentials if the list is empty.
                     {config.credentialOptional && field.value && (
                       <>
                         {" "}

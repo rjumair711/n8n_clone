@@ -18,7 +18,14 @@ const forgotPasswordSchema = z.object({
 
 type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({
+    emailAvailable,
+    supportEmail,
+}: {
+    // Without an email service no link can be sent, so none is promised
+    emailAvailable: boolean
+    supportEmail: string | null
+}) {
     const [sent, setSent] = useState(false)
 
     const form = useForm<ForgotPasswordFormValues>({
@@ -52,13 +59,29 @@ export function ForgotPasswordForm() {
                 <CardHeader className="text-center">
                     <CardTitle>Reset your password</CardTitle>
                     <CardDescription>
-                        {sent
+                        {!emailAvailable
+                            ? "Password reset by email is not available at the moment."
+                            : sent
                             ? "If an account exists for that address, we sent a link to choose a new password. It works for one hour."
                             : "Enter your email and we will send you a link to choose a new password."}
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    {!sent && (
+                    {!emailAvailable && (
+                        <p className="text-center text-sm text-muted-foreground">
+                            If you signed up with Google or GitHub, sign in with that instead.{" "}
+                            {supportEmail ? (
+                                <>
+                                    Otherwise write to{" "}
+                                    <a href={`mailto:${supportEmail}`} className="underline underline-offset-4">{supportEmail}</a>{" "}
+                                    from your account&apos;s address and we will help you.
+                                </>
+                            ) : (
+                                "Otherwise ask the person who runs this server."
+                            )}
+                        </p>
+                    )}
+                    {emailAvailable && !sent && (
                         <Form {...form}>
                             <form onSubmit={form.handleSubmit(onSubmit)}>
                                 <div className="grid gap-6">

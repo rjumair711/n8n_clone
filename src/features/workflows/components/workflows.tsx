@@ -225,6 +225,7 @@ export const WorkflowItem = ({
                 </>
             }
             onRemove={handleRemove}
+            removeWarning="Its nodes, executions and version history are deleted too. This cannot be undone."
             isRemoving={removeWorkflow.isPending}
         />
         {/* Outside the row's link, so clicks in the dialog do not open the workflow */}

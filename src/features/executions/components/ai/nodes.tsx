@@ -571,7 +571,7 @@ export const vectorStoreConfig: IntegrationConfig = {
       type: "credential",
       credentialTypeFor: (values) => RERANK_CREDENTIALS[values.rerank || ""],
       description:
-        "A Cohere credential, or a Jina credential (the same key as for Read Web Page). Add one under Credentials if the list is empty.",
+        "A Cohere credential, or a Jina credential (the same key as for Read Web Page).",
       required: true,
       operations: ["search"],
       showWhen: (values) => (values.rerank || "") in RERANK_CREDENTIALS,
@@ -646,7 +646,7 @@ export const documentLoaderConfig: IntegrationConfig = {
       credentialTypeFor: (values) =>
         EMBEDDING_CREDENTIALS[values.embeddingProvider || "openai"],
       description:
-        "The key of the embedding model. Add one under Credentials if the list is empty.",
+        "The key of the embedding model.",
       required: true,
     },
     ...splitFields(),

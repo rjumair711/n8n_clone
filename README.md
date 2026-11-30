@@ -327,6 +327,14 @@ When a run fails, the workflow's owner gets an email, **on by default** so nobod
 * **Turning it off:** Settings → Profile → "Email me when a workflow fails" (`User.failureAlertEmails`, true for every account until switched off).
 * Sent with Resend from `EMAIL_FROM`. Without `RESEND_API_KEY` nothing is sent, and the setting says so. An email that cannot be sent never changes how the run failed.
 
+## Saving and leaving the editor
+
+* **Unsaved changes** show as a dot on Save and, on wide screens, as text. Closing or reloading the tab, or following a link in the app, asks first. The browser's Back button does not ask.
+* **Execute, the chat panel and "Run this node only / Run from here"** save the canvas first when it has changes, because runs use the saved workflow. If saving fails, nothing runs. On an active workflow this puts the changes live, like Save.
+* **Node settings** that were changed ask before they are dropped by Escape, the X or a click outside.
+* **Add a credential** under a node's credential list opens the right form in a new tab; the list is read again when you come back.
+* Deleting a workflow or credential asks first.
+
 ## Background heartbeat
 
 One Inngest job, `trigger-heartbeat`, runs every 5 minutes (`src/inngest/trigger-heartbeat.ts`). It queues every Schedule Trigger run of its five minutes as an event delayed to the exact minute, then checks the Gmail and RSS triggers that are due. It uses no Inngest steps: idle it costs about 8,640 executions a month (Inngest's free plan has 50,000, and counts runs and steps). Before, three jobs every minute cost about 259,200.
