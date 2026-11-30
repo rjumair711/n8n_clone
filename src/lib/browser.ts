@@ -252,9 +252,20 @@ export const gotoGuarded = async (session: BrowserSession, address: string) => {
  */
 export const runBrowserSteps = async (session: BrowserSession, steps: BrowserStep[]) => {
   const { page } = session;
+  // A page change started by a step (a click on a link or a submit button)
+  // can finish before the next step begins. So when the next step is
+  // waitForNavigation, listen for the change before this step acts, or the
+  // wait never ends (seen on fast pages: the node hit its Timeout).
+  let pendingNavigation: Promise<unknown> | null = null;
 
   for (const [index, step] of steps.entries()) {
     const where = `step ${index + 1} (${step.action})`;
+
+    if (step.action !== "waitForNavigation" && steps[index + 1]?.action === "waitForNavigation") {
+      pendingNavigation = page.waitForNavigation({ waitUntil: "networkidle2" });
+      // Awaited by the next step; a failure before then is not unhandled
+      pendingNavigation.catch(() => {});
+    }
 
     try {
       switch (step.action) {
@@ -280,7 +291,13 @@ export const runBrowserSteps = async (session: BrowserSession, steps: BrowserSte
           await page.waitForSelector(step.selector, { visible: true });
           break;
         case "waitForNavigation":
-          await page.waitForNavigation({ waitUntil: "networkidle2" });
+          if (pendingNavigation) {
+            const navigation = pendingNavigation;
+            pendingNavigation = null;
+            await navigation;
+          } else {
+            await page.waitForNavigation({ waitUntil: "networkidle2" });
+          }
           break;
         case "wait":
           await new Promise((resolve) => setTimeout(resolve, step.ms));
