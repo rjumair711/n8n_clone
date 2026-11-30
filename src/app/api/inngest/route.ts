@@ -1,9 +1,7 @@
 import { serve } from "inngest/next";
 import { inngest } from "@/inngest/client";
 import { executeWorkflow } from "@/inngest/functions";
-import { workflowCronHeartbeat } from "../../../inngest/functions";
-import { gmailTriggerPoll } from "@/inngest/gmail-trigger";
-import { rssTriggerPoll } from "@/inngest/rss-trigger";
+import { triggerHeartbeat } from "@/inngest/trigger-heartbeat";
 import { workflowFilesCleanup } from "@/inngest/files-cleanup";
 import { executionDataCleanup } from "@/inngest/execution-cleanup";
 import { runEvaluation } from "@/inngest/evaluations";
@@ -19,9 +17,7 @@ const inngestHandler = serve({
   client: inngest,
   functions: [
     executeWorkflow,
-    workflowCronHeartbeat,
-    gmailTriggerPoll,
-    rssTriggerPoll,
+    triggerHeartbeat,
     workflowFilesCleanup,
     executionDataCleanup,
     runEvaluation,

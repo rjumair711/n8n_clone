@@ -183,6 +183,10 @@ const getValues = (
 
   for (const field of config.fields) {
     values[field.name] = defaultValues[field.name] ?? field.defaultValue ?? "";
+    // "Every minute" is no longer offered: such a node is checked every 5
+    if (field.name === "pollMinutes" && values[field.name] === "1") {
+      values[field.name] = "5";
+    }
   }
 
   return values;

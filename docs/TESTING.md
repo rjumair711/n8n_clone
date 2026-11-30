@@ -1547,7 +1547,7 @@ Delete the test posts afterwards.
 |------|------|--------|
 | Gmail | Send a Message to yourself with Attachments `pdf.file` after a PDF Generator | email arrives with the PDF |
 | Gmail | Get Many Messages, Search `is:unread`, Limit 3 | `gmail.messages` has up to 3 |
-| Gmail Trigger | Activate, send yourself an email, wait up to two minutes | one new execution with `gmail.subject` |
+| Gmail Trigger | Activate, send yourself an email, wait up to ten minutes | one new execution with `gmail.subject` |
 | Google Drive | Upload File with File `pdf.file` | file appears in Drive; result has `id` |
 | Google Drive | Download File with that `id` | `drive.file` exists |
 | Google Drive | Search Files, Name Contains `invoice` | `drive.files` lists it |
@@ -1557,7 +1557,7 @@ Delete the test posts afterwards.
 
 | Trigger | How to fire it | Expect |
 |---------|---------------|--------|
-| RSS Feed Trigger | URL `https://hnrss.org/frontpage`, Check Every `Minute`, activate, wait for a new story | first check starts nothing; later, one run per new item with `rss.title` |
+| RSS Feed Trigger | URL `https://hnrss.org/frontpage`, Check Every `5 minutes`, activate, wait for a new story | first check starts nothing; later, one run per new item with `rss.title` |
 | RSS Read | Trigger manually → RSS Read (same URL, Limit 5) → Set Variable `title` = `{{item.title}}` | the Set Variable runs 5 times |
 | Typeform Trigger | set the same Secret in Typeform's webhook settings, submit the form | `typeform.answers` keyed by question title |
 | Shopify Trigger, WooCommerce Trigger | see T19f | |

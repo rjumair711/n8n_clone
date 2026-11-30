@@ -327,6 +327,15 @@ When a run fails, the workflow's owner gets an email, **on by default** so nobod
 * **Turning it off:** Settings → Profile → "Email me when a workflow fails" (`User.failureAlertEmails`, true for every account until switched off).
 * Sent with Resend from `EMAIL_FROM`. Without `RESEND_API_KEY` nothing is sent, and the setting says so. An email that cannot be sent never changes how the run failed.
 
+## Background heartbeat
+
+One Inngest job, `trigger-heartbeat`, runs every 5 minutes (`src/inngest/trigger-heartbeat.ts`). It queues every Schedule Trigger run of its five minutes as an event delayed to the exact minute, then checks the Gmail and RSS triggers that are due. It uses no Inngest steps: idle it costs about 8,640 executions a month (Inngest's free plan has 50,000, and counts runs and steps). Before, three jobs every minute cost about 259,200.
+
+* A schedule that was just switched on or changed can take up to 5 minutes to apply. Switching one off applies at once: the engine asks again when the run starts, and creates no execution when it no longer applies.
+* A queued run's id is made from the workflow and the minute, so a retried heartbeat starts nothing twice.
+* Gmail and RSS nodes saved with "every minute" are checked every 5 minutes.
+* Workflow runs still use Inngest steps, several per node, and count against the same allowance.
+
 ## Workflow time zone
 
 Schedules used to run on UTC only, so a 9:00 report in Pakistan had to be written as `0 4 * * *`. Now each workflow has a **Time zone** (editor → Workflow settings → Time zone), like n8n's workflow setting.
@@ -653,12 +662,12 @@ OCR and vision for a file a workflow has: a Form Trigger upload, an image sent t
 | Trigger             | Description                                                                                                |
 | ------------------- | ---------------------------------------------------------------------------------------------------------- |
 | Manual Trigger      | Manual execution on user demand                                                                            |
-| Schedule Trigger    | Time-based automatic triggers evaluated each minute using custom Cron intervals (e.g., `*/5 * * * *`), read on the workflow's time zone (Workflow settings → Time zone; UTC when none is set). The dialog shows the zone and the next three runs |
+| Schedule Trigger    | Time-based automatic triggers that start on the minute using custom Cron intervals (e.g., `*/5 * * * *`), read on the workflow's time zone (Workflow settings → Time zone; UTC when none is set). The dialog shows the zone and the next three runs |
 | Webhook Trigger     | Runs on any HTTP request to `/api/webhooks/trigger/<workflowId>`, protected by a per-node secret. Respond immediately, when the last node finishes, or with a Respond to Webhook node |
 | Chat Trigger        | Runs when a message is sent from the editor's chat panel, or (with "Make chat public") from the hosted chat page or the website widget; provides `chatInput` and `sessionId` |
 | Telegram Trigger    | Runs when your bot receives a message. The bot's webhook is registered when the workflow is activated. A voice message is given as a file at `{{telegram.voice}}`, a photo at `{{telegram.image}}` (its caption is `{{chatInput}}`) |
 | WhatsApp Trigger    | Runs when your WhatsApp Business number receives a message (verify token + signature check). With a WhatsApp credential selected, a voice message is given as a file at `{{whatsapp.voice}}` and an image at `{{whatsapp.image}}`. A tapped reply button or list row gives `{{whatsapp.replyId}}` |
-| Gmail Trigger       | Runs when a new email arrives; polls every 1, 5, 15 or 60 minutes with an optional Gmail search filter. One poll starts at most 10 runs, oldest email first; when more arrived, the rest follow at 10 a minute until none are waiting (a burst of up to 500 emails is kept) |
+| Gmail Trigger       | Runs when a new email arrives; polls every 5, 15 or 60 minutes with an optional Gmail search filter. One poll starts at most 50 runs, oldest email first; when more arrived, the rest follow at 10 a minute until none are waiting (a burst of up to 500 emails is kept) |
 | Messenger Trigger   | Runs when someone messages your Facebook Page, or comments on one of its posts (**Trigger On**, optional keywords and posts; verify token + signature check; see "Messenger and Instagram") |
 | Instagram Trigger   | Runs when your Instagram professional account receives a direct message, or a comment on a post or reel (verify token + signature check) |
 | Typeform Trigger    | Runs when a typeform is submitted; answers are available by question title                                 |
@@ -666,7 +675,7 @@ OCR and vision for a file a workflow has: a Form Trigger upload, an image sent t
 | WooCommerce Trigger | Runs when an order is created, updated or paid, or a product or customer changes (signature check; optional order status filter) |
 | Form Trigger        | Runs when someone submits the workflow's own hosted form at `/forms/<id>` (see "Forms")                    |
 | MCP Server Trigger  | Makes the workflow a tool of an MCP server at `/api/mcp/<workflow id>`, protected by a bearer token (see "MCP: client and server") |
-| RSS Feed Trigger    | Runs when a new item appears in an RSS or Atom feed; polls every 1, 5, 15, 60 minutes or daily. One poll starts at most 10 runs, oldest item first; the rest are picked up by the next polls |
+| RSS Feed Trigger    | Runs when a new item appears in an RSS or Atom feed; polls every 5, 15, 60 minutes or daily. One poll starts at most 50 runs, oldest item first; the rest are picked up by the next polls |
 | Google Form Trigger | Form submission automation                                                                                 |
 | Stripe Trigger      | Payment event automation                                                                                   |
 | Error Trigger       | Runs when a workflow fails (this workflow, or all of your workflows), for alerts                           |

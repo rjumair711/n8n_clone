@@ -71,7 +71,7 @@ export const DOCS_SECTIONS: DocsSection[] = [
       },
       {
         term: "Schedule Trigger",
-        text: "Runs on a cron interval, checked every minute (for example */5 * * * * for every five minutes).",
+        text: "Runs on a cron interval, on the minute (for example */5 * * * * for every five minutes).",
       },
       {
         term: "Webhook Trigger",

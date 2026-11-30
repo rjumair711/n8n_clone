@@ -933,10 +933,9 @@ export const gmailTriggerConfig: IntegrationConfig = {
       name: "pollMinutes",
       label: "Check Every",
       type: "select",
-      defaultValue: "1",
+      defaultValue: "5",
       required: true,
       options: [
-        { value: "1", label: "Minute" },
         { value: "5", label: "5 minutes" },
         { value: "15", label: "15 minutes" },
         { value: "60", label: "Hour" },

@@ -3,7 +3,7 @@ import { calculatorChannel } from './channels/calculator';
 import { geminiChannel } from "./channels/gemini";
 import { inngest } from "./client";
 import { NonRetriableError } from "inngest";
-import { isCronDue } from "@/lib/schedule-due";
+import { isScheduledRunStillDue } from "@/lib/schedule-plan";
 import { sendFailureAlert } from "@/lib/failure-alerts";
 import {
   PARTIAL_RUN_MODES,
@@ -234,10 +234,44 @@ export const executeWorkflow =
       // =========================================
 
       const execution = await step.run("init-execution", async () => {
-        const found = await prisma.execution.findUnique({
+        let found = await prisma.execution.findUnique({
           where: { id: executionId },
           include: { workflow: { select: { saveExecutionData: true } } },
         });
+
+        // Queued ahead by the heartbeat (trigger-heartbeat.ts): the execution
+        // is created now, unless the workflow was switched off or its
+        // schedule was changed in the meantime
+        if (!found && event.data.scheduledFor) {
+          const workflow = await prisma.workflow.findUnique({
+            where: { id: workflowId },
+            select: {
+              active: true,
+              timezone: true,
+              nodes: { where: { type: NodeType.SCHEDULE_TRIGGER }, select: { data: true } },
+            },
+          });
+
+          const stillDue = isScheduledRunStillDue(
+            workflow && {
+              active: workflow.active,
+              timezone: workflow.timezone,
+              scheduleData: workflow.nodes[0]?.data,
+            },
+            new Date(event.data.scheduledFor)
+          );
+          if (!stillDue) return null;
+
+          found = await prisma.execution.create({
+            data: {
+              id: executionId,
+              workflowId,
+              status: ExecutionStatus.RUNNING,
+              triggerSource: TRIGGER_SOURCES.SCHEDULE,
+            },
+            include: { workflow: { select: { saveExecutionData: true } } },
+          });
+        }
 
         if (!found || found.workflowId !== workflowId) {
           throw new NonRetriableError(
@@ -267,6 +301,10 @@ export const executeWorkflow =
           startedAt: found.startedAt.toISOString(),
         };
       });
+
+      if (!execution) {
+        return { workflowId, skipped: "The schedule no longer applies." };
+      }
 
       // =========================================
       // PREPARE WORKFLOW
@@ -916,107 +954,3 @@ export const executeWorkflow =
       };
     }
   );
-
-// =========================================================================
-// 2. BACKGROUND TICKER (HEARTBEAT): Wakes up Serverless containers every min
-// =========================================================================
-export const workflowCronHeartbeat = inngest.createFunction(
-  { id: "workflow-cron-heartbeat" },
-  { cron: "* * * * *" }, // Wakes up Vercel precisely every single minute
-  async ({ step, event }) => {
-    // 1. Fetch workflows containing a schedule trigger node
-    const scheduledWorkflows = await step.run("fetch-scheduled-workflows", async () => {
-      return prisma.workflow.findMany({
-        where: {
-          active: true,
-          nodes: { some: { type: NodeType.SCHEDULE_TRIGGER } },
-        },
-        include: {
-          nodes: { where: { type: NodeType.SCHEDULE_TRIGGER } },
-          user: { select: { plan: true, trialEndsAt: true } },
-        },
-      });
-    });
-
-    if (scheduledWorkflows.length === 0) {
-      return { status: "skipped", reason: "No active scheduled nodes found." };
-    }
-
-    // 2. FIX A: Lock time to the exact moment the Inngest cron event was fired
-    // Look at the type definition from the error: it uses `ts` for the timestamp!
-    const now = event.ts ? new Date(event.ts) : new Date();
-
-    // 3. FIX B: Normalize 'now' to the absolute start of the current minute block
-    const currentMinute = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate(),
-      now.getHours(),
-      now.getMinutes(),
-      0,
-      0
-    );
-
-    // 4. Evaluate each schedule config against this deterministic minute
-    for (const workflow of scheduledWorkflows) {
-      const triggerNode = workflow.nodes[0];
-      if (!triggerNode) continue;
-
-      // Do not start runs that would only fail the plan check
-      if (
-        getRequiredPlanForNode(
-          NodeType.SCHEDULE_TRIGGER,
-          workflow.user.plan,
-          workflow.user.trialEndsAt
-        )
-      ) {
-        continue;
-      }
-
-      const nodeData = (triggerNode.data as Record<string, any>) || {};
-      // The schedule dialog saves the expression as `cronExpression`
-      const cronExpression = nodeData.cronExpression || nodeData.interval || "*/5 * * * *";
-
-      let isDue = false;
-      try {
-        // Read on the workflow's clock (Workflow settings → Time zone);
-        // none set is UTC, as before
-        isDue = isCronDue(cronExpression, currentMinute, workflow.timezone);
-      } catch (err) {
-        console.error(`Invalid cron calculation on workflow ${workflow.id}: ${cronExpression}`);
-        continue;
-      }
-
-      if (isDue) {
-        // FIX C: Simplify the step ID. It only needs to be unique within this specific run instance.
-        await step.run(`trigger-workflow-${workflow.id}`, async () => {
-          // A. Instantiate the execution log entry in the DB
-          const newExecution = await prisma.execution.create({
-            data: {
-              workflowId: workflow.id,
-              status: ExecutionStatus.RUNNING,
-              triggerSource: TRIGGER_SOURCES.SCHEDULE,
-            },
-          });
-
-          // B. Fire the formal engine event to run the compiled graph asynchronously
-          await inngest.send({
-            name: "workflows/execute.workflow",
-            data: {
-              workflowId: workflow.id,
-              executionId: newExecution.id,
-              trigger: NodeType.SCHEDULE_TRIGGER,
-              InitialData: {
-                metadata: {
-                  triggeredBy: "schedule_heartbeat",
-                  timestamp: currentMinute.toISOString(),
-                  interval: cronExpression,
-                },
-              },
-            },
-          });
-        });
-      }
-    }
-  }
-);

@@ -15934,12 +15934,12 @@ pour()</code></pre>
       "@/inngest/gmail-trigger"
     );
 
-    assert.equal(GMAIL_MESSAGES_PER_POLL, 10);
+    assert.equal(GMAIL_MESSAGES_PER_POLL, 50);
 
     // Gmail lists the newest first: m25 ... m1
     const listed = Array.from({ length: 25 }, (_, index) => `m${25 - index}`);
 
-    const first = pickGmailBatch(listed, []);
+    const first = pickGmailBatch(listed, [], 10);
     assert.deepEqual(first.batch, ["m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "m10"]);
     assert.equal(first.waiting, 15);
 
@@ -15956,7 +15956,7 @@ pour()</code></pre>
     const moments: (number | undefined)[] = [];
 
     for (const now of [2000, 3000, 4000, 5000]) {
-      const { batch, waiting } = pickGmailBatch(listed, state.seenIds ?? []);
+      const { batch, waiting } = pickGmailBatch(listed, state.seenIds ?? [], 10);
       handled.push(...batch);
       state = nextGmailTriggerState({ state, handledIds: batch, waiting: waiting > 0, now });
       moments.push(state.lastCheckedAt);
@@ -16987,13 +16987,55 @@ pour()</code></pre>
     assert.deepEqual(runs.map((run) => run.toISOString()), ["2026-11-17T04:00:00.000Z", "2026-11-18T04:00:00.000Z"]);
 
     const { readFileSync } = await import("node:fs");
-    const functions = readFileSync("src/inngest/functions.ts", "utf8");
-    assert.match(functions, /isDue = isCronDue\(cronExpression, currentMinute, workflow\.timezone\);/);
+    assert.match(readFileSync("src/inngest/trigger-heartbeat.ts", "utf8"), /dueMinutes\(expression, minutes, timezone\)/);
     const router = readFileSync("src/features/workflows/server/routers.ts", "utf8");
     assert.match(router, /setTimezone: editorProcedure/);
     assert.match(router, /!isValidTimeZone\(timezone\)/);
     // The column is nullable, so the running app is unaffected until it uses it
     assert.match(readFileSync("prisma/schema.prisma", "utf8"), /^\s*timezone\s+String\?/m);
+  });
+
+  await test("heartbeat: every 5 minutes without steps, every schedule minute planned exactly once", async () => {
+    const plan = await import("@/lib/schedule-plan");
+    const { readFileSync } = await import("node:fs");
+    const at = (iso: string) => new Date(iso).getTime();
+    const hhmm = (dates: Date[]) => dates.map((date) => date.toISOString().slice(11, 16));
+
+    assert.equal(plan.HEARTBEAT_CRON, "*/5 * * * *");
+    // A late heartbeat still covers its own five minutes
+    assert.deepEqual(hhmm(plan.heartbeatMinutes(at("2026-11-30T10:05:42Z"))), ["10:05", "10:06", "10:07", "10:08", "10:09"]);
+    // A day of heartbeats covers every minute once
+    const day = Array.from({ length: 288 }, (_, i) => plan.heartbeatMinutes(at("2026-11-30T00:00:03Z") + i * 300_000)).flat();
+    assert.equal(new Set(day.map((minute) => minute.getTime())).size, 1440);
+    assert.equal(day.length, 1440);
+
+    const window = plan.heartbeatMinutes(at("2026-11-30T04:00:00Z"));
+    assert.equal(plan.dueMinutes("* * * * *", window).length, 5);
+    assert.deepEqual(hhmm(plan.dueMinutes("3 9 * * *", window, "Asia/Karachi")), ["04:03"]);
+    assert.deepEqual(plan.dueMinutes("3 9 * * *", window), []);
+    assert.throws(() => plan.dueMinutes("not a cron", window));
+    assert.equal(plan.scheduleExpression({ interval: "0 1 * * *" }), "0 1 * * *");
+    assert.equal(plan.scheduleExpression(null), "*/5 * * * *");
+    assert.equal(plan.scheduledRunId("w1", window[0]), plan.scheduledRunId("w1", new Date(window[0])));
+    assert.notEqual(plan.scheduledRunId("w1", window[0]), plan.scheduledRunId("w1", window[1]));
+
+    // Asked again when the run starts
+    const workflow = { active: true, timezone: "Asia/Karachi", scheduleData: { cronExpression: "3 9 * * *" } as unknown };
+    assert.equal(plan.isScheduledRunStillDue(workflow, window[3]), true);
+    assert.equal(plan.isScheduledRunStillDue({ ...workflow, active: false }, window[3]), false);
+    assert.equal(plan.isScheduledRunStillDue({ ...workflow, scheduleData: { cronExpression: "4 9 * * *" } }, window[3]), false);
+    assert.equal(plan.isScheduledRunStillDue({ ...workflow, scheduleData: undefined }, window[3]), false);
+    assert.equal(plan.isScheduledRunStillDue({ ...workflow, scheduleData: { cronExpression: "bad" } }, window[3]), false);
+    assert.equal(plan.isScheduledRunStillDue(null, window[3]), false);
+
+    assert.deepEqual(plan.rotate([], 0), []);
+    assert.deepEqual(plan.rotate(["a", "b", "c"], 300_000), ["b", "c", "a"]);
+
+    // No steps, and nothing left that runs every minute
+    assert.doesNotMatch(readFileSync("src/inngest/trigger-heartbeat.ts", "utf8"), /step\.run/);
+    for (const file of ["functions", "gmail-trigger", "rss-trigger"]) {
+      assert.doesNotMatch(readFileSync(`src/inngest/${file}.ts`, "utf8"), /cron: "\* \* \* \* \*"/, file);
+    }
   });
 
   await test("failure alert emails: who gets one, and what it says", async () => {

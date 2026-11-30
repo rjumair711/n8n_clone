@@ -1,10 +1,10 @@
-import { google } from "googleapis";
+import { type gmail_v1, google } from "googleapis";
 import { NodeType, type Prisma } from "@prisma/client";
 import prisma from "@/lib/db";
 import { getGoogleAuthFromCredential } from "@/lib/google-oauth";
 import { getRequiredPlanForNode } from "@/config/plans";
 import { summarizeMessage } from "@/features/executions/components/gmail/executor";
-import { inngest } from "./client";
+import { rotate } from "@/lib/schedule-plan";
 import { startWorkflowExecution } from "./utils";
 
 type GmailTriggerData = {
@@ -23,7 +23,9 @@ type GmailTriggerState = {
 };
 
 // How many messages one poll starts runs for; the rest wait for the next
-export const GMAIL_MESSAGES_PER_POLL = 10;
+export const GMAIL_MESSAGES_PER_POLL = 50;
+// Gmail limits how much one mailbox may be read per second
+const MESSAGES_AT_ONCE = 10;
 const MAX_SEEN_IDS = 1000;
 // Looks a little further back than the last poll so nothing is missed
 const OVERLAP_SECONDS = 120;
@@ -109,7 +111,7 @@ const pollGmailTrigger = async ({
 
   const pollMinutes = Math.max(Number(data.pollMinutes) || 1, 1);
   // The heartbeat is not exact to the second. With messages waiting from an
-  // earlier poll this is always due, so they are handled a minute apart.
+  // earlier poll this is always due, so the next heartbeat handles them.
   if (now - state.lastCheckedAt < pollMinutes * 60_000 - 10_000) {
     return { skipped: "not due" };
   }
@@ -149,17 +151,16 @@ const pollGmailTrigger = async ({
 
   const { batch, waiting } = pickGmailBatch(listedIds, state.seenIds ?? []);
 
-  const messages = await Promise.all(
-    batch.map(async (id) => {
-      const message = await gmail.users.messages.get({
-        userId: "me",
-        id,
-        format: "full",
-      });
+  const messages: gmail_v1.Schema$Message[] = [];
 
-      return message.data;
-    })
-  );
+  for (let i = 0; i < batch.length; i += MESSAGES_AT_ONCE) {
+    const part = await Promise.all(
+      batch
+        .slice(i, i + MESSAGES_AT_ONCE)
+        .map((id) => gmail.users.messages.get({ userId: "me", id, format: "full" }))
+    );
+    messages.push(...part.map((message) => message.data));
+  }
 
   // Oldest first, and only mail that arrived since the last poll: the
   // search above also returns the overlap
@@ -196,75 +197,58 @@ const pollGmailTrigger = async ({
 };
 
 // Gmail has no push without a Pub/Sub topic, so new mail is found by
-// polling, the same way n8n's Gmail Trigger does it
-export const gmailTriggerPoll = inngest.createFunction(
-  { id: "gmail-trigger-poll", retries: 0 },
-  { cron: "* * * * *" },
-  async ({ step, event }) => {
-    const triggers = await step.run("fetch-gmail-triggers", async () => {
-      const nodes = await prisma.node.findMany({
-        where: {
-          type: NodeType.GMAIL_TRIGGER,
-          workflow: { active: true },
-        },
+// polling, the same way n8n's Gmail Trigger does it. Called by the heartbeat
+// (trigger-heartbeat.ts) every five minutes; triggers not reached before the
+// deadline stay due for the next one.
+export const pollGmailTriggers = async (now: number, deadline: number) => {
+  const nodes = await prisma.node.findMany({
+    where: {
+      type: NodeType.GMAIL_TRIGGER,
+      workflow: { active: true },
+    },
+    select: {
+      id: true,
+      data: true,
+      workflowId: true,
+      workflow: {
         select: {
-          id: true,
-          data: true,
-          workflowId: true,
-          workflow: {
-            select: {
-              userId: true,
-              user: { select: { plan: true, trialEndsAt: true } },
-            },
-          },
+          userId: true,
+          user: { select: { plan: true, trialEndsAt: true } },
         },
-      });
+      },
+    },
+  });
 
-      return nodes
-        .filter(
-          (node) =>
-            !getRequiredPlanForNode(
-              NodeType.GMAIL_TRIGGER,
-              node.workflow.user.plan,
-              node.workflow.user.trialEndsAt
-            )
+  const triggers = nodes
+    .filter(
+      (node) =>
+        !getRequiredPlanForNode(
+          NodeType.GMAIL_TRIGGER,
+          node.workflow.user.plan,
+          node.workflow.user.trialEndsAt
         )
-        .map((node) => ({
-          nodeId: node.id,
-          workflowId: node.workflowId,
-          userId: node.workflow.userId,
-          data: (node.data ?? {}) as GmailTriggerData,
-        }));
-    });
+    )
+    .map((node) => ({
+      nodeId: node.id,
+      workflowId: node.workflowId,
+      userId: node.workflow.userId,
+      data: (node.data ?? {}) as GmailTriggerData,
+    }));
 
-    if (triggers.length === 0) {
-      return { status: "skipped", reason: "No active Gmail triggers." };
+  const results: Record<string, unknown> = {};
+
+  for (const trigger of rotate(triggers, now)) {
+    if (Date.now() >= deadline) break;
+
+    try {
+      results[trigger.nodeId] = await pollGmailTrigger({ ...trigger, now });
+    } catch (error) {
+      // One broken mailbox must not stop the others
+      const message = error instanceof Error ? error.message : "Unknown error";
+      console.error(`Gmail trigger ${trigger.nodeId} failed:`, message);
+      results[trigger.nodeId] = { error: message };
     }
-
-    const now = event.ts ?? Date.now();
-    const results: Record<string, unknown> = {};
-
-    for (const trigger of triggers) {
-      results[trigger.nodeId] = await step.run(
-        `poll-${trigger.nodeId}`,
-        async () => {
-          try {
-            return await pollGmailTrigger({ ...trigger, now });
-          } catch (error) {
-            // One broken mailbox must not stop the others
-            console.error(
-              `Gmail trigger ${trigger.nodeId} failed:`,
-              error instanceof Error ? error.message : error
-            );
-
-            return {
-              error: error instanceof Error ? error.message : "Unknown error",
-            };
-          }
-        }
-      );
-    }
-
-    return results;
   }
-);
+
+  return results;
+};

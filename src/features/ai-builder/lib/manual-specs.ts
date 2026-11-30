@@ -84,7 +84,7 @@ export const MANUAL_SPECS: Record<string, ManualSpec> = {
         type: "text",
         required: true,
         default: "0 * * * *",
-        description: "A five-part cron expression, checked every minute.",
+        description: "A five-part cron expression; runs start on the minute.",
         example: "0 9 * * 1-5",
       },
     ],

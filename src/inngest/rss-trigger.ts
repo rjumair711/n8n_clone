@@ -1,7 +1,7 @@
 import { NodeType, type Prisma } from "@prisma/client";
 import prisma from "@/lib/db";
 import { fetchFeed } from "@/lib/rss";
-import { inngest } from "./client";
+import { rotate } from "@/lib/schedule-plan";
 import { startWorkflowExecution } from "./utils";
 
 type RssTriggerData = {
@@ -17,7 +17,7 @@ type RssTriggerState = {
   seenIds?: string[];
 };
 
-const MAX_ITEMS_PER_POLL = 10;
+const MAX_ITEMS_PER_POLL = 50;
 const MAX_SEEN_IDS = 1000;
 const DEFAULT_POLL_MINUTES = 5;
 
@@ -102,55 +102,38 @@ const pollRssTrigger = async ({
   return { started: batch.length, firstPoll: !state.lastCheckedAt };
 };
 
-// Feeds have no push, so new items are found by polling
-export const rssTriggerPoll = inngest.createFunction(
-  { id: "rss-trigger-poll", retries: 0 },
-  { cron: "* * * * *" },
-  async ({ step, event }) => {
-    const triggers = await step.run("fetch-rss-triggers", async () => {
-      const nodes = await prisma.node.findMany({
-        where: {
-          type: NodeType.RSS_FEED_TRIGGER,
-          workflow: { active: true },
-        },
-        select: { id: true, data: true, workflowId: true },
-      });
+// Feeds have no push, so new items are found by polling. Called by the heartbeat
+// (trigger-heartbeat.ts) every five minutes; triggers not reached before the
+// deadline stay due for the next one.
+export const pollRssTriggers = async (now: number, deadline: number) => {
+  const nodes = await prisma.node.findMany({
+    where: {
+      type: NodeType.RSS_FEED_TRIGGER,
+      workflow: { active: true },
+    },
+    select: { id: true, data: true, workflowId: true },
+  });
 
-      return nodes.map((node) => ({
-        nodeId: node.id,
-        workflowId: node.workflowId,
-        data: (node.data ?? {}) as RssTriggerData,
-      }));
-    });
+  const triggers = nodes.map((node) => ({
+    nodeId: node.id,
+    workflowId: node.workflowId,
+    data: (node.data ?? {}) as RssTriggerData,
+  }));
 
-    if (triggers.length === 0) {
-      return { status: "skipped", reason: "No active RSS triggers." };
+  const results: Record<string, unknown> = {};
+
+  for (const trigger of rotate(triggers, now)) {
+    if (Date.now() >= deadline) break;
+
+    try {
+      results[trigger.nodeId] = await pollRssTrigger({ ...trigger, now });
+    } catch (error) {
+      // One broken feed must not stop the others
+      const message = error instanceof Error ? error.message : "Unknown error";
+      console.error(`RSS trigger ${trigger.nodeId} failed:`, message);
+      results[trigger.nodeId] = { error: message };
     }
-
-    const now = event.ts ?? Date.now();
-    const results: Record<string, unknown> = {};
-
-    for (const trigger of triggers) {
-      results[trigger.nodeId] = await step.run(
-        `poll-${trigger.nodeId}`,
-        async () => {
-          try {
-            return await pollRssTrigger({ ...trigger, now });
-          } catch (error) {
-            // One broken feed must not stop the others
-            console.error(
-              `RSS trigger ${trigger.nodeId} failed:`,
-              error instanceof Error ? error.message : error
-            );
-
-            return {
-              error: error instanceof Error ? error.message : "Unknown error",
-            };
-          }
-        }
-      );
-    }
-
-    return results;
   }
-);
+
+  return results;
+};

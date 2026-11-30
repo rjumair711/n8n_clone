@@ -439,9 +439,7 @@ credential. The credential limit of the user's plan is enforced there too.
 | Function id | Trigger | What it does |
 | ----------- | ------- | ------------ |
 | `execute-workflow` | Event `workflows/execute.workflow` | Runs one execution from start to finish |
-| `workflow-cron-heartbeat` | Cron, every minute | Starts active workflows whose Schedule trigger is due |
-| `gmail-trigger-poll` | Cron, every minute | Checks Gmail for new mail for active Gmail triggers |
-| `rss-trigger-poll` | Cron, every minute | Checks feeds for active RSS triggers |
+| `trigger-heartbeat` | Cron, every 5 minutes, no steps | Queues Schedule runs for their exact minute, then polls due Gmail and RSS triggers |
 | `workflow-files-cleanup` | Cron, daily | Deletes expired files and old webhook deliveries |
 
 ### What `execute-workflow` does
