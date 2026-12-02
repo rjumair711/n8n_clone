@@ -2507,7 +2507,7 @@ const main = async () => {
     const { readFileSync } = await import("node:fs");
     const router = readFileSync("src/features/templates/server/routers.ts", "utf8");
     assert.match(router, /minPlan: getTemplateMinPlan\(template\.minPlan, template\.nodeTypes\),/);
-    assert.match(router, /locked: !canUseTemplate\(template, user\.plan, user\.trialEndsAt\),/);
+    assert.match(router, /const ownServer = !canUseTemplate\(template, user\.plan, user\.trialEndsAt\);/);
     assert.match(router, /canUseTemplate\(\{ minPlan: template\.minPlan, nodeTypes \}, user\.plan, user\.trialEndsAt\)/);
     assert.match(router, /message: unavailableMessage\("This template has a node that"\),/);
     // No plan filter and no plan picker in the gallery
@@ -18172,6 +18172,75 @@ pour()</code></pre>
 
     // The Sentry test pages are gone: anyone could fill the Sentry quota with them
     assert.ok(!existsSync("src/app/sentry-example-page") && !existsSync("src/app/api/sentry-example-api"));
+  });
+
+  await test("trial: no free account, 7 days to try, then the app and every run stop until the account upgrades", async () => {
+    const access = await import("@/lib/subscription/access");
+    const { readFileSync, existsSync } = await import("node:fs");
+    const now = new Date("2026-12-02T12:00:00Z");
+    const base = { selfHosted: false, isAdmin: false, plan: "FREE", hasLiveManagedServer: false, now };
+
+    // Trial: 7 days, counted up in whole days
+    assert.equal(access.TRIAL_DAYS, 7);
+    assert.equal(access.trialEndFrom(now).toISOString(), "2026-12-09T12:00:00.000Z");
+    assert.equal(access.trialDaysLeft(access.trialEndFrom(now), now), 7);
+    assert.equal(access.trialDaysLeft(new Date("2026-12-02T13:00:00Z"), now), 1);
+    assert.equal(access.trialDaysLeft(new Date("2026-12-01T12:00:00Z"), now), 0);
+    assert.equal(access.trialDaysLeft(null, now), 0);
+
+    // Without a trial date, 7 days from when the account was made
+    assert.equal(access.effectiveTrialEnd(null, now)?.toISOString(), "2026-12-09T12:00:00.000Z");
+    assert.equal(access.effectiveTrialEnd("2026-12-05T00:00:00Z", now)?.toISOString(), "2026-12-05T00:00:00.000Z");
+    assert.equal(access.effectiveTrialEnd(null, null), null);
+
+    // The states
+    assert.equal(access.getAccessState({ ...base, trialEndsAt: "2026-12-03T00:00:00Z" }), "trial");
+    assert.equal(access.getAccessState({ ...base, trialEndsAt: "2026-12-01T00:00:00Z" }), "expired");
+    assert.equal(access.getAccessState({ ...base, trialEndsAt: now }), "expired");
+    assert.equal(access.getAccessState({ ...base, trialEndsAt: null }), "expired");
+    // Paid: a live managed server, an older paid plan, an admin, a self-hosted server
+    assert.equal(access.getAccessState({ ...base, trialEndsAt: null, hasLiveManagedServer: true }), "paid");
+    assert.equal(access.getAccessState({ ...base, trialEndsAt: null, plan: "PRO" }), "paid");
+    assert.equal(access.getAccessState({ ...base, trialEndsAt: null, isAdmin: true }), "paid");
+    assert.equal(access.getAccessState({ ...base, trialEndsAt: null, selfHosted: true }), "paid");
+    assert.deepEqual([...access.LIVE_SUBSCRIPTION_STATUSES], ["active", "trialing", "past_due"]);
+
+    // Trial templates: 10 built-in ones that exist; templates an admin made
+    // follow their stored plan
+    const { buildStarterTemplates } = await import("@/features/templates/lib/starter-templates");
+    const starterIds = new Set(buildStarterTemplates().map((starter) => starter.id));
+    assert.equal(access.TRIAL_TEMPLATE_IDS.size, 10);
+    for (const id of access.TRIAL_TEMPLATE_IDS) assert.ok(starterIds.has(id), id);
+    assert.equal(access.isTrialTemplate({ id: "tpl_starter_telegram_ai_bot_en", minPlan: "FREE" }), true);
+    assert.equal(access.isTrialTemplate({ id: "tpl_starter_shop_order_bot_en", minPlan: "FREE" }), false);
+    assert.equal(access.isTrialTemplate({ id: "tpl_invoice_to_google_sheets", minPlan: "FREE" }), false);
+    assert.equal(access.isTrialTemplate({ id: "clx123admin", minPlan: "FREE" }), true);
+    assert.equal(access.isTrialTemplate({ id: "clx123admin", minPlan: "PRO" }), false);
+
+    // Where the rules are applied
+    const read = (file: string) => readFileSync(file, "utf8");
+    assert.match(read("src/lib/auth.ts"), /\{ plan: "FREE", trialEndsAt: trialEndFrom\(\) \}/);
+    assert.match(read("src/app/(dashboard)/layout.tsx"), /if \(access\.state === "expired"\) \{\s+redirect\(UPGRADE_PATH\);/);
+    assert.match(read("src/trpc/init.ts"), /if \(access\.state === "expired"\) \{\s+throw new TRPCError\(\{ code: "FORBIDDEN", message: TRIAL_ENDED_MESSAGE \}\)/);
+    assert.match(read("src/inngest/functions.ts"), /if \(\(await loadAccountAccess\(userId\)\)\.state === "expired"\) \{\s+throw new NonRetriableError\(TRIAL_ENDED_RUN_MESSAGE\);/);
+    assert.match(read("src/lib/api-keys.ts"), /return \{ response: apiError\(402, TRIAL_ENDED_MESSAGE\) \};/);
+    assert.match(read("src/inngest/utils.ts"), /workflow: \{ active: true, user: userWithAccessWhere\(\) \}/);
+    assert.match(read("src/inngest/trigger-heartbeat.ts"), /user: userWithAccessWhere\(\),/);
+    assert.match(read("src/inngest/gmail-trigger.ts"), /workflow: \{ active: true, user: userWithAccessWhere\(\) \}/);
+    assert.match(read("src/inngest/rss-trigger.ts"), /workflow: \{ active: true, user: userWithAccessWhere\(\) \}/);
+    // The engine checks inside the step it already had: no new Inngest step
+    assert.doesNotMatch(read("src/inngest/functions.ts"), /step\.run\(\s*"check-trial/);
+
+    // The upgrade page is outside the app's layout, so it opens when locked
+    assert.ok(existsSync("src/app/upgrade/page.tsx"));
+    assert.ok(!existsSync("src/app/(dashboard)/(rest)/upgrade"));
+    assert.match(read("src/components/app-sidebar.tsx"), /<UpgradeButton \/>/);
+
+    // Existing free accounts get 7 days from the migration, once
+    const migration = read("prisma/migrations/20261202164058_existing_accounts_trial/migration.sql");
+    assert.match(migration, /SET "trialEndsAt" = CURRENT_TIMESTAMP \+ INTERVAL '7 days'/);
+    assert.match(migration, /WHERE "plan" = 'FREE'\s+AND \("trialEndsAt" IS NULL OR "trialEndsAt" < CURRENT_TIMESTAMP\);/);
+    assert.doesNotMatch(migration, /\b(DROP|ALTER|DELETE|TRUNCATE)\b/);
   });
 
   console.log(`\n${passed} checks passed`);

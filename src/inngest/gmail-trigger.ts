@@ -1,6 +1,7 @@
 import { type gmail_v1, google } from "googleapis";
 import { NodeType, type Prisma } from "@prisma/client";
 import prisma from "@/lib/db";
+import { userWithAccessWhere } from "@/lib/subscription/account-access";
 import { getGoogleAuthFromCredential } from "@/lib/google-oauth";
 import { getRequiredPlanForNode } from "@/config/plans";
 import { summarizeMessage } from "@/features/executions/components/gmail/executor";
@@ -204,7 +205,8 @@ export const pollGmailTriggers = async (now: number, deadline: number) => {
   const nodes = await prisma.node.findMany({
     where: {
       type: NodeType.GMAIL_TRIGGER,
-      workflow: { active: true },
+      // Not the workflows of an account whose trial has ended
+      workflow: { active: true, user: userWithAccessWhere() },
     },
     select: {
       id: true,

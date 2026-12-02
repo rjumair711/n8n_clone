@@ -1,5 +1,6 @@
 import { NodeType, type Prisma } from "@prisma/client";
 import prisma from "@/lib/db";
+import { userWithAccessWhere } from "@/lib/subscription/account-access";
 import { fetchFeed } from "@/lib/rss";
 import { rotate } from "@/lib/schedule-plan";
 import { startWorkflowExecution } from "./utils";
@@ -109,7 +110,8 @@ export const pollRssTriggers = async (now: number, deadline: number) => {
   const nodes = await prisma.node.findMany({
     where: {
       type: NodeType.RSS_FEED_TRIGGER,
-      workflow: { active: true },
+      // Not the workflows of an account whose trial has ended
+      workflow: { active: true, user: userWithAccessWhere() },
     },
     select: { id: true, data: true, workflowId: true },
   });

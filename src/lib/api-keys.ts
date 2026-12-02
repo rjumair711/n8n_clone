@@ -6,6 +6,8 @@ import type { User } from "@prisma/client";
 import prisma from "./db";
 import { PLAN_LIMITS } from "@/config/plans";
 import { API_RATE_LIMIT, rateLimitResponse } from "./rate-limit";
+import { loadAccountAccess } from "./subscription/account-access";
+import { TRIAL_ENDED_MESSAGE } from "./subscription/access";
 import {
     type ApiScope,
     hasScope,
@@ -80,6 +82,12 @@ export const authenticateApiRequest = async (
 
     if (isKeyExpired(apiKey.expiresAt)) {
         return { response: apiError(401, "This API key has expired.") };
+    }
+
+    // No free account: after the 7-day trial the API answers 402 until the
+    // account upgrades
+    if ((await loadAccountAccess(apiKey.user.id)).state === "expired") {
+        return { response: apiError(402, TRIAL_ENDED_MESSAGE) };
     }
 
     if (!hasApiAccess(apiKey.user)) {

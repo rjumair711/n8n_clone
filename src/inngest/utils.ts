@@ -3,6 +3,7 @@ import { inngest } from "./client";
 import { TRIGGER_TYPE_SOURCES } from "@/config/trigger-sources";
 import { createId } from "@paralleldrive/cuid2";
 import prisma from "@/lib/db";
+import { userWithAccessWhere } from "@/lib/subscription/account-access";
 
 export const sendWorkflowExecution = async (data: {
     workflowId: string;
@@ -108,6 +109,8 @@ export const startWorkflowExecution = async ({
 
 // Returns the workflow's trigger nodes of the given type (empty when the
 // workflow does not exist, is inactive, or is not listening for this trigger).
+// Also empty when the owner's 7-day trial has ended: the webhook is not
+// accepted and no run starts.
 export const findTriggerNodes = async (
     workflowId: string,
     trigger: NodeType,
@@ -116,7 +119,7 @@ export const findTriggerNodes = async (
         where: {
             workflowId,
             type: trigger,
-            workflow: { active: true },
+            workflow: { active: true, user: userWithAccessWhere() },
         },
     })
 }

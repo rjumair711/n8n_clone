@@ -11,6 +11,8 @@ import {
     isAdmin as isAdminUser,
 } from "@/lib/admin";
 import { assertOwnership } from "@/lib/ownership";
+import { loadAccountAccess } from "@/lib/subscription/account-access";
+import { TRIAL_TEMPLATE_MESSAGE, isTrialTemplate } from "@/lib/subscription/access";
 import {
     canUseTemplate,
     getTemplateMinPlan,
@@ -79,11 +81,13 @@ export const templatesRouter = createTRPCRouter({
         const isAdmin = isAdminUser(ctx.auth.user);
 
         // Independent: both at once
-        const [user, templates] = await Promise.all([
+        const [user, access, templates] = await Promise.all([
             prisma.user.findUniqueOrThrow({
                 where: { id: ctx.workspace.ownerId },
                 select: { plan: true, trialEndsAt: true },
             }),
+            // A trial account has a few templates, a paid one every template
+            loadAccountAccess(ctx.workspace.ownerId),
             prisma.workflowTemplate.findMany({
                 where: isAdmin ? {} : { published: true },
                 orderBy: [{ category: "asc" }, { createdAt: "desc" }],
@@ -109,15 +113,21 @@ export const templatesRouter = createTRPCRouter({
             // An admin who has not turned two-factor on yet: the admin
             // buttons are replaced by a note saying so
             needsTwoFactor: isAdmin && !canUseAdminActions(ctx.auth.user),
-            items: templates.map((template) => ({
-                ...template,
-                // The plan its nodes need, also for a template saved with a
-                // lower one
-                minPlan: getTemplateMinPlan(template.minPlan, template.nodeTypes),
-                // The card shows the summary, the details panel the steps
-                ...splitTemplateDescription(template.description),
-                locked: !canUseTemplate(template, user.plan, user.trialEndsAt),
-            })),
+            items: templates.map((template) => {
+                const ownServer = !canUseTemplate(template, user.plan, user.trialEndsAt);
+                const upgrade = !ownServer && access.state !== "paid" && !isTrialTemplate(template);
+
+                return {
+                    ...template,
+                    // The plan its nodes need, also for a template saved with a
+                    // lower one
+                    minPlan: getTemplateMinPlan(template.minPlan, template.nodeTypes),
+                    // The card shows the summary, the details panel the steps
+                    ...splitTemplateDescription(template.description),
+                    locked: ownServer || upgrade,
+                    lockReason: ownServer ? ("own-server" as const) : upgrade ? ("upgrade" as const) : null,
+                };
+            }),
         };
     }),
 
@@ -154,6 +164,14 @@ export const templatesRouter = createTRPCRouter({
                     code: "FORBIDDEN",
                     message: unavailableMessage("This template has a node that"),
                 });
+            }
+
+            // A trial account may use the trial's templates only
+            if (
+                !isTrialTemplate(template) &&
+                (await loadAccountAccess(ctx.workspace.ownerId)).state !== "paid"
+            ) {
+                throw new TRPCError({ code: "FORBIDDEN", message: TRIAL_TEMPLATE_MESSAGE });
             }
 
             const workflowCount = await countWorkflows(user.id);

@@ -24,8 +24,8 @@ export default function PricingPage() {
           <div className="text-center">
             <h1 className="text-4xl font-bold tracking-tight">Pricing</h1>
             <p className="mt-4 text-lg text-muted-foreground">
-              Start building for free. When you want RXJ on a server of your
-              own, we set it up and run it for you.
+              Start with a 7-day free trial. To keep using RXJ after it, upgrade
+              to a server of your own that we set up and run for you.
             </p>
           </div>
 

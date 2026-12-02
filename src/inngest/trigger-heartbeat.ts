@@ -1,6 +1,7 @@
 import { NodeType } from "@prisma/client";
 import { getRequiredPlanForNode } from "@/config/plans";
 import prisma from "@/lib/db";
+import { userWithAccessWhere } from "@/lib/subscription/account-access";
 import {
   dueMinutes,
   HEARTBEAT_CRON,
@@ -22,7 +23,12 @@ const POLL_BUDGET_MS = 200_000;
  */
 export const planScheduledRuns = async (firedAt: number) => {
   const workflows = await prisma.workflow.findMany({
-    where: { active: true, nodes: { some: { type: NodeType.SCHEDULE_TRIGGER } } },
+    // Not the workflows of an account whose trial has ended: no run is queued
+    where: {
+      active: true,
+      nodes: { some: { type: NodeType.SCHEDULE_TRIGGER } },
+      user: userWithAccessWhere(),
+    },
     select: {
       id: true,
       timezone: true,

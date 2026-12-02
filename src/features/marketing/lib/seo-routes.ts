@@ -25,6 +25,8 @@ export const PRIVATE_PATHS = [
   "/executions",
   "/credentials",
   "/settings",
+  // The trial and upgrade page of a signed-in account
+  "/upgrade",
   "/admin",
   "/approvals",
   "/chatbots",

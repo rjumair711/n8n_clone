@@ -1413,15 +1413,27 @@ RXJ includes a complete SaaS monetization architecture powered by Polar.
 * Workflow usage tracking
 * Execution usage tracking
 * Credential usage limits
-* No plans: every account has every node, template and feature (SSH only on self-hosted and managed servers). See "No plans: one set of limits" below
+* No free account: a 7-day trial, then the account upgrades or is locked. See "7-day trial, then upgrade" below
+* No plans: every account has every node and feature (SSH only on self-hosted and managed servers). See "No plans: one set of limits" below
 * Billing management page
 * Polar customer portal integration
 * Better Auth Polar webhook sub-plugin lifecycle syncing architecture
 * Dynamic sidebar plan UI with live checkout state cache invalidation
 
+## 7-day trial, then upgrade
+
+There is no free account on the hosted app (`src/lib/subscription/access.ts`):
+
+* **A new account** gets a 7-day trial when it is made (`trialEndsAt`, set in `src/lib/auth.ts`). During it, every node and 10 built-in templates (`TRIAL_TEMPLATE_IDS`; a template an admin adds is a trial template when saved with the FREE plan). The others show **Upgrade** in the gallery, and "Use template" refuses them on the server too.
+* **After the trial** the account is locked until it upgrades: every page of the app sends it to **/upgrade** (outside the app's layout, with Billing, Contact and Sign out), every workspace tRPC call answers FORBIDDEN, the public API answers **402**, and its workflows stop: webhooks, forms with a trigger, schedules and the Gmail and RSS polls skip them (they are left out of the query, so no run and no Inngest event), and the engine refuses any other run ("the account's 7-day free trial has ended"), inside the step it already had. The workflows, credentials and history are kept.
+* **Upgrading** is buying the managed private server (`MANAGED_SERVER_CHECKOUT_PATH`, the email of the account filled in). A live managed server subscription (`active`, `trialing`, `past_due`) unlocks the account; it is linked to the account by its verified email the first time the account opens a page after paying. Also unlocked: accounts with an older paid plan (any plan but FREE), admins (`ADMIN_EMAILS`), and every self-hosted server (no trial there).
+* **The sidebar** has an **Upgrade** button above the account menu while the account is on its trial, with the days left.
+* **Existing accounts** got 7 days from the moment the `existing_accounts_trial` migration ran (free accounts without a trial date or with one in the past). An account without a trial date is treated as having 7 days from when it was made.
+* Not covered: a teammate in someone else's workspace is locked by their own account's trial, not by the workspace owner's.
+
 ## No plans: one set of limits
 
-There are no Beginner, Intermediate or Pro plans and no free trial (`src/config/plans.ts`). Every account can use every node, template and feature, with the same limits, which protect the hosted app's costs:
+There are no Beginner, Intermediate or Pro plans (`src/config/plans.ts`). Every account can use every node and feature, with the same limits, which protect the hosted app's costs:
 
 | What | Every account on the hosted app | A self-hosted or managed server |
 | ---- | ------------------------------- | ------------------------------- |
@@ -1431,7 +1443,7 @@ There are no Beginner, Intermediate or Pro plans and no free trial (`src/config/
 | RXJ AI (included) | Bought credits only | Its owner's own keys |
 | SSH | Not available: anyone who signs up could use the server's address against other people's servers | Yes |
 
-* The `plan` and `trialEndsAt` columns stay in the database for older rows; every plan name now means the same limits, and new accounts get no trial. The functions that callers use (`getRequiredPlanForNode`, `canUseTemplate`, `PLAN_LIMITS[...]`) keep their names.
+* The `plan` column stays in the database for older rows; every plan name now means the same limits. `trialEndsAt` is the trial's end (see above). The functions that callers use (`getRequiredPlanForNode`, `canUseTemplate`, `PLAN_LIMITS[...]`) keep their names.
 * What only an own server offers says so in plain words ("SSH is only available on a self-hosted or managed RXJ server (see Pricing)"), and the dialog it opens shows the server's message and links to the managed private server. A role error (a viewer who may not edit) is shown as the error it is.
 * **Earlier subscribers** of the old plans are not charged anything new, but Polar keeps billing their subscriptions until they are cancelled: cancel or refund them in Polar.
 

@@ -15,6 +15,7 @@
 
 import { createHash, randomBytes } from "crypto";
 import z from "zod";
+import { LIVE_SUBSCRIPTION_STATUSES } from "./subscription/access";
 
 export const INSTALL_TOKEN_PREFIX = "rxjms_";
 
@@ -94,7 +95,7 @@ export const readManagedSubscription = (
 
 // Polar statuses while the customer is still paying. A late payment
 // ("past_due") keeps the server looked after while Polar retries.
-const LIVE_STATUSES = new Set(["active", "trialing", "past_due"]);
+const LIVE_STATUSES = new Set<string>(LIVE_SUBSCRIPTION_STATUSES);
 
 export const isSubscriptionLive = (status: string | null | undefined) =>
   LIVE_STATUSES.has((status || "").toLowerCase());

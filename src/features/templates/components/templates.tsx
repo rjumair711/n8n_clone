@@ -211,7 +211,11 @@ export const Templates = () => {
     // Stable, so a card only renders again when its template changes
     const applyMutate = applyTemplate.mutate;
     const onUse = useCallback((id: string) => applyMutate({ id }), [applyMutate]);
-    const onUpgrade = useCallback(() => setUpgradeOpen(true), []);
+    const [upgradeMessage, setUpgradeMessage] = useState<string | undefined>();
+    const onUpgrade = useCallback((message?: string) => {
+        setUpgradeMessage(message);
+        setUpgradeOpen(true);
+    }, []);
     const onOpenDetails = useCallback((id: string) => {
         setDetailsId(id);
         setDetailsOpen(true);
@@ -253,7 +257,7 @@ export const Templates = () => {
         // A container: the grid's columns follow the width the page gets
         // next to the sidebar, not the window's
         <div className="@container mx-auto w-full max-w-[1600px] space-y-6 p-4 md:p-8">
-            <UpgradeModal open={upgradeOpen} onOpenChange={setUpgradeOpen} />
+            <UpgradeModal open={upgradeOpen} onOpenChange={setUpgradeOpen} message={upgradeMessage} />
 
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
