@@ -27,6 +27,7 @@ import { getPlanForPolarProduct } from "@/config/plans"
 import { readManagedSubscription } from "./managed-server"
 import { saveManagedSubscription } from "./managed-servers"
 import { Resend } from "resend"
+import { trialEndFrom } from "./subscription/access"
 
 // Where the app may be opened from. Set NEXT_PUBLIC_APP_URL (and
 // TRUSTED_ORIGINS, comma-separated, for any extra domains) per environment
@@ -179,9 +180,12 @@ export const auth = betterAuth({
             where: {
               id: user.id,
             },
-            // There are no plans or trials: every account gets the same
-            // (src/config/plans.ts). The column stays for older rows.
-            data: { plan: SELF_HOSTED ? "PRO" : "FREE", trialEndsAt: null },
+            // No free account: a new account gets a 7-day trial, then has
+            // to upgrade (src/lib/subscription/access.ts). A self-hosted
+            // server has no trial.
+            data: SELF_HOSTED
+              ? { plan: "PRO", trialEndsAt: null }
+              : { plan: "FREE", trialEndsAt: trialEndFrom() },
           });
         },
       },

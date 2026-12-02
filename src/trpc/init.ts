@@ -6,6 +6,8 @@ import { PRODUCTION_MESSAGE, isProductionWorkspace, resolveWorkspace, type Activ
 import { getRequestSession } from '@/lib/request-session';
 import { hasRole, roleError, type WorkspaceRole } from '@/lib/workspace-roles';
 import { perf, perfEnabled } from '@/lib/perf';
+import { loadAccountAccess, type AccountAccess } from '@/lib/subscription/account-access';
+import { TRIAL_ENDED_MESSAGE } from '@/lib/subscription/access';
 
 
 type Session = NonNullable<Awaited<ReturnType<typeof getRequestSession>>>;
@@ -25,7 +27,7 @@ export type TRPCContext = {
   getSession?: () => Promise<Session | null>;
   // The workspace of the request, looked up once and shared by its
   // procedures. Membership and role are still read on every request.
-  memo?: { workspace?: Promise<ActiveWorkspace> };
+  memo?: { workspace?: Promise<ActiveWorkspace>; access?: Promise<AccountAccess> };
 };
 
 const once = <T,>(load: () => Promise<T>) => {
@@ -97,7 +99,18 @@ const workspaceProcedure = protectedProcedure.use(async ({ ctx, next }) => {
     // A server-side caller says which workspace; a browser's cookie is read
     ctx.session ? (ctx.workspaceId ?? null) : undefined
   ))
-  const workspace = await (ctx.memo ? (ctx.memo.workspace ??= resolve()) : resolve())
+  const loadAccess = () => loadAccountAccess(ctx.auth.user.id)
+  const [workspace, access] = await Promise.all([
+    ctx.memo ? (ctx.memo.workspace ??= resolve()) : resolve(),
+    ctx.memo ? (ctx.memo.access ??= loadAccess()) : loadAccess(),
+  ])
+
+  // No free account: after the 7-day trial nothing in a workspace can be
+  // read, built or run until the account upgrades (the pages send the user
+  // to /upgrade; this is the same rule for direct requests)
+  if (access.state === "expired") {
+    throw new TRPCError({ code: "FORBIDDEN", message: TRIAL_ENDED_MESSAGE })
+  }
 
   return next({ ctx: { ...ctx, workspace } })
 })

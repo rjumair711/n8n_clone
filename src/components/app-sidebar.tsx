@@ -18,6 +18,7 @@ import {
     LogOutIcon,
     SettingsIcon,
     ShieldCheckIcon,
+    SparklesIcon,
     UserCheckIcon,
     type LucideIcon,
 } from "lucide-react"
@@ -53,6 +54,7 @@ import { RxjLogo } from "@/features/marketing/components/rxj-logo"
 import { WorkspaceSwitcher } from "@/features/workspaces/components/workspace-switcher"
 import { SELF_HOSTED } from "@/config/self-hosted"
 import { useTRPC } from "@/trpc/client"
+import { UPGRADE_PATH } from "@/lib/subscription/access"
 
 type NavItem = { title: string; icon: LucideIcon; url: string }
 
@@ -100,6 +102,45 @@ const ACCOUNT_ITEMS: NavItem[] = [
 // One size for every item: 36px high, 16px icons, the same gap and padding
 const ITEM_CLASS =
     "h-9 gap-3 px-3 text-sm text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[active=true]:bg-[var(--sidebar-active)] data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground [&>svg]:size-4 data-[active=true]:[&>svg]:text-blue-400"
+
+// Above the account menu while the account is on its 7-day trial: how many
+// days are left, and the way to upgrade. Not shown to a paying account, nor
+// on a self-hosted server (it has no trial).
+const UpgradeButton = () => {
+    const trpc = useTRPC()
+    const { setOpenMobile } = useSidebar()
+    const { data } = useQuery({
+        ...trpc.subscription.getAccess.queryOptions(),
+        enabled: !SELF_HOSTED,
+        staleTime: 5 * 60_000,
+    })
+
+    if (SELF_HOSTED || !data || data.state === "paid") return null
+
+    const label =
+        data.state === "expired"
+            ? "Trial ended"
+            : `Trial: ${data.daysLeft} ${data.daysLeft === 1 ? "day" : "days"} left`
+
+    return (
+        <SidebarMenuItem>
+            <SidebarMenuButton
+                asChild
+                size="lg"
+                tooltip={`Upgrade (${label})`}
+                className="gap-3 bg-blue-600 px-3 text-white hover:bg-blue-500 hover:text-white active:bg-blue-700 active:text-white [&>svg]:size-4"
+            >
+                <Link href={UPGRADE_PATH} onClick={() => setOpenMobile(false)}>
+                    <SparklesIcon />
+                    <div className="grid min-w-0 flex-1 text-left leading-tight">
+                        <span className="truncate text-sm font-semibold">Upgrade</span>
+                        <span className="truncate text-xs text-white/80">{label}</span>
+                    </div>
+                </Link>
+            </SidebarMenuButton>
+        </SidebarMenuItem>
+    )
+}
 
 const isActivePath = (pathname: string, url: string) =>
     pathname === url || pathname.startsWith(`${url}/`)
@@ -206,7 +247,7 @@ export const AppSidebar = () => {
 
     return (
         <Sidebar collapsible="icon">
-            <SidebarHeader className="gap-3 px-3 pb-1 pt-4 group-data-[collapsible=icon]:px-2">
+            <SidebarHeader className="gap-4 px-3 pb-3 pt-5 group-data-[collapsible=icon]:px-2">
                 <Link
                     href="/"
                     aria-label="RXJ home"
@@ -217,14 +258,14 @@ export const AppSidebar = () => {
                 {!isCollapsed && <WorkspaceSwitcher />}
             </SidebarHeader>
 
-            <SidebarContent className="gap-0">
+            <SidebarContent className="gap-1">
                 {navGroups.map((group) => (
-                    <SidebarGroup key={group.title} className="px-3 py-2 group-data-[collapsible=icon]:px-2">
-                        <SidebarGroupLabel className="h-7 px-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--sidebar-muted)]">
+                    <SidebarGroup key={group.title} className="px-3 py-3 group-data-[collapsible=icon]:px-2">
+                        <SidebarGroupLabel className="mb-1 h-7 px-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--sidebar-muted)]">
                             {group.title}
                         </SidebarGroupLabel>
                         <SidebarGroupContent>
-                            <SidebarMenu className="gap-0.5">
+                            <SidebarMenu className="gap-1">
                                 {group.items.map((item) => (
                                     <SidebarMenuItem key={item.url}>
                                         <SidebarMenuButton
@@ -247,8 +288,9 @@ export const AppSidebar = () => {
                 ))}
             </SidebarContent>
 
-            <SidebarFooter className="border-t border-sidebar-border px-3 py-3 group-data-[collapsible=icon]:px-2">
-                <SidebarMenu>
+            <SidebarFooter className="border-t border-sidebar-border px-3 py-4 group-data-[collapsible=icon]:px-2">
+                <SidebarMenu className="gap-3">
+                    <UpgradeButton />
                     <SidebarMenuItem>
                         <AccountMenu />
                     </SidebarMenuItem>

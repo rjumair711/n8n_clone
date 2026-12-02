@@ -8,6 +8,8 @@ import {
 import prisma from "@/lib/db";
 import { getRequestSession } from "@/lib/request-session";
 import { perf } from "@/lib/perf";
+import { loadAccountAccess } from "@/lib/subscription/account-access";
+import { UPGRADE_PATH } from "@/lib/subscription/access";
 
 const Layout = async ({
     children,
@@ -19,6 +21,14 @@ const Layout = async ({
 
     if (!session) {
         redirect("/login");
+    }
+
+    // No free account: once the 7-day trial has ended, every page of the
+    // app sends the user to upgrade
+    const access = await perf("layout access", () => loadAccountAccess(session.user.id));
+
+    if (access.state === "expired") {
+        redirect(UPGRADE_PATH);
     }
 
     const user =

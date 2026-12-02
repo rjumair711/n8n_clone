@@ -59,6 +59,8 @@ import { slackChannel } from "./channels/slack";
 import prisma from "@/lib/db";
 
 import { PLAN_LIMITS, getRequiredPlanForNode, monthlyRunLimitMessage, unavailableMessage } from "@/config/plans";
+import { loadAccountAccess } from "@/lib/subscription/account-access";
+import { TRIAL_ENDED_RUN_MESSAGE } from "@/lib/subscription/access";
 import { claimExecution } from "@/lib/subscription/usage-counts";
 
 import { webhookChannel } from "./channels/webhookResponse";
@@ -398,6 +400,13 @@ export const executeWorkflow =
       await step.run(
         "check-monthly-execution-limit",
         async () => {
+          // No free account: the workflows of an account whose 7-day
+          // trial has ended do not run (checked in this step, not a new
+          // one: each step counts against Inngest's monthly executions)
+          if ((await loadAccountAccess(userId)).state === "expired") {
+            throw new NonRetriableError(TRIAL_ENDED_RUN_MESSAGE);
+          }
+
           // Get exact limit for this user's current tier
           const allowedExecutions =
             PLAN_LIMITS[userPlan]?.monthlyExecutions ??

@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/sheet";
 import { PLAN_NAMES } from "../lib/template-data";
 import { getTemplateLanguage } from "../lib/template-languages";
+import { TRIAL_TEMPLATE_MESSAGE } from "@/lib/subscription/access";
 
 // What the gallery needs of a template (templates.getMany)
 export type GalleryTemplate = {
@@ -30,23 +31,37 @@ export type GalleryTemplate = {
     nodeTypes: string[];
     useCount: number;
     locked: boolean;
+    // Why it is locked: a node only a server of your own runs, or a template
+    // that is not part of the free trial (the account has to upgrade)
+    lockReason?: "own-server" | "upgrade" | null;
 };
+
+const isUpgradeLock = (template: Pick<GalleryTemplate, "lockReason">) =>
+    template.lockReason === "upgrade";
 
 // Triggers and plumbing say little about what a template does
 const HIDDEN_CHIP_TYPES = new Set(["MANUAL_TRIGGER", "INITIAL", "SET_VARIABLE", "MERGE", "STICKY_NOTE"]);
 const MAX_CHIPS = 4;
 
-// There are no plans: a badge only for a template that needs a server of
-// your own (it has an SSH node, on the hosted app)
-export const PlanBadge = ({ plan, locked }: { plan: string; locked: boolean }) =>
+// A badge only on a locked template: one that needs a server of your own
+// (it has an SSH node, on the hosted app), or one outside the free trial
+export const PlanBadge = ({
+    plan,
+    locked,
+    upgrade = false,
+}: {
+    plan: string;
+    locked: boolean;
+    upgrade?: boolean;
+}) =>
     locked ? (
         <Badge
             variant="outline"
             className="gap-1 border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300"
-            title="Needs a self-hosted or managed RXJ server"
+            title={upgrade ? "Not part of the free trial" : "Needs a self-hosted or managed RXJ server"}
         >
             <LockIcon className="size-3" aria-label="Locked" />
-            {PLAN_NAMES[plan] ?? "Own server"}
+            {upgrade ? "Upgrade" : PLAN_NAMES[plan] ?? "Own server"}
         </Badge>
     ) : null;
 
@@ -63,11 +78,13 @@ type UseButtonProps = {
     template: GalleryTemplate;
     pending: boolean;
     onUse: (id: string) => void;
-    onUpgrade: () => void;
+    // The message the upgrade dialog shows
+    onUpgrade: (message?: string) => void;
     className?: string;
 };
 
-// "Use template", or "Own server" when a node needs a server of your own
+// "Use template", "Upgrade" for a template outside the free trial, or "Own
+// server" when a node needs a server of your own
 const UseButton = ({ template, pending, onUse, onUpgrade, className }: UseButtonProps) =>
     template.locked ? (
         <Button
@@ -75,11 +92,11 @@ const UseButton = ({ template, pending, onUse, onUpgrade, className }: UseButton
             className={className}
             onClick={(event) => {
                 event.stopPropagation();
-                onUpgrade();
+                onUpgrade(isUpgradeLock(template) ? TRIAL_TEMPLATE_MESSAGE : undefined);
             }}
         >
             <LockIcon className="size-4" />
-            Own server
+            {isUpgradeLock(template) ? "Upgrade" : "Own server"}
         </Button>
     ) : (
         <Button
@@ -134,7 +151,7 @@ export const TemplateCard = memo(function TemplateCard({
             className="group flex h-full cursor-pointer flex-col gap-3 rounded-lg border bg-card p-4 text-card-foreground transition-colors hover:border-foreground/20 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
             <div className="flex items-center justify-between gap-2">
-                <PlanBadge plan={template.minPlan} locked={template.locked} />
+                <PlanBadge plan={template.minPlan} locked={template.locked} upgrade={isUpgradeLock(template)} />
             </div>
 
             <div className="min-w-0 space-y-1">
@@ -219,7 +236,7 @@ export const TemplateDetailsSheet = ({
                     <>
                         <SheetHeader className="border-b">
                             <div className="flex flex-wrap items-center gap-2 pr-8">
-                                <PlanBadge plan={template.minPlan} locked={template.locked} />
+                                <PlanBadge plan={template.minPlan} locked={template.locked} upgrade={isUpgradeLock(template)} />
                                 <span className="text-xs text-muted-foreground">{template.category}</span>
                             </div>
                             <SheetTitle lang={written.value} dir={written.dir}>
@@ -233,8 +250,9 @@ export const TemplateDetailsSheet = ({
                         <div className="flex-1 space-y-6 overflow-y-auto p-4">
                             {template.locked && (
                                 <p className="rounded-md border border-amber-500/40 bg-amber-500/5 p-3 text-sm">
-                                    This template uses a node that only runs on a self-hosted or
-                                    managed RXJ server, such as SSH.
+                                    {isUpgradeLock(template)
+                                        ? TRIAL_TEMPLATE_MESSAGE
+                                        : "This template uses a node that only runs on a self-hosted or managed RXJ server, such as SSH."}
                                 </p>
                             )}
 

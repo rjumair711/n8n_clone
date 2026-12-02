@@ -44,24 +44,26 @@ export default function BillingPage() {
 
       <div className="mt-8 grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-6">
-          {/* There are no plans: every account has every node and feature */}
+          {/* A new account has a 7-day trial; after it, the app is locked
+              until the account upgrades (src/lib/subscription/access.ts) */}
           <div className="rounded-2xl border p-6">
             <h2 className="text-lg font-semibold">
-              Every feature, on every account
+              Your trial and upgrading
             </h2>
 
             <p className="mt-2 text-sm text-muted-foreground">
-              RXJ has no plans. Every account can use every node and template, within
-              the same monthly limits. A managed private server has no limits at all.
+              A new account has a 7-day free trial with every node and a selection of
+              templates. After the trial, upgrade to keep using RXJ and running your
+              workflows. An upgraded account has every template.
             </p>
 
             <button
               onClick={() => {
-                window.location.href = "/pricing";
+                window.location.href = "/upgrade";
               }}
               className="mt-6 rounded-xl border px-4 py-2 text-sm hover:bg-muted"
             >
-              See the managed private server
+              See your trial and upgrade
             </button>
           </div>
 

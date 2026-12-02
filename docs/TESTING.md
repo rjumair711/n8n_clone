@@ -2738,6 +2738,24 @@ Needs the `reddit_hunter_nodes` migration applied (it runs on the production dep
 | 13 | The recipe in **Settings → Platform guide → Lead generation → Watch Reddit for leads** | builds and runs: Schedule → Reddit → Split Out → Text Classifier → Telegram and Sheets |
 | 14 | As AI Agent tools | both nodes are "Read" and never ask for approval |
 
+## T67. 7-day trial, upgrade and the locked account
+
+Needs the `existing_accounts_trial` migration applied (it runs on the production deploy after merging): it gives every existing free account 7 days from then, and changes no table. Use a test account, not a real customer's. To end a trial at once, set that test account's `trialEndsAt` to yesterday in the Neon console (only that row).
+
+| # | Do | Expect |
+|---|----|--------|
+| 1 | Sign up a new account | the sidebar shows **Upgrade, Trial: 7 days left** above the account menu; more space between the menu items |
+| 2 | Templates | 10 templates have **Use template**; the others show **Upgrade**, and clicking it opens "Upgrade your account" with the trial message |
+| 3 | Use a trial template, add any node (Browser, AI Agent, WhatsApp) | works: every node during the trial (SSH stays self-hosted only) |
+| 4 | Click **Upgrade** in the sidebar | /upgrade: days left, the managed server and **Upgrade now**, Back to your workflows |
+| 5 | End the test account's trial, then open /workflows | sent to /upgrade: "Your free trial has ended", no way back into the app; Billing, Contact and Sign out work |
+| 6 | Call its active webhook URL | not accepted (as for an inactive workflow); no execution |
+| 7 | Wait for a schedule of that account | no run |
+| 8 | Call the public API with its key | 402 with the trial message |
+| 9 | Buy the managed server with the account's email (Polar sandbox), come back | the app opens again and every template is open |
+| 10 | Sign in as an admin (`ADMIN_EMAILS`) with no trial date | never locked |
+| 11 | Self-hosted server | no Upgrade button, /upgrade goes to /workflows |
+
 # When something fails
 
 Note the node, the exact values you entered, and the error text from the

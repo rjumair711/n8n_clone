@@ -11,8 +11,9 @@ interface UpgradeModalProps {
     message?: string;
 }
 
-// There are no plans to upgrade to: what has no limits is a server of your
-// own, which the managed private server is (see /pricing)
+// What there is to upgrade to: the managed private server, a server of your
+// own with no limits (see /upgrade). Also shown for a template outside the
+// free trial.
 export const UpgradeModal = ({
     open,
     onOpenChange,
@@ -22,7 +23,7 @@ export const UpgradeModal = ({
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Available on your own server</AlertDialogTitle>
+                    <AlertDialogTitle>Upgrade your account</AlertDialogTitle>
                     <AlertDialogDescription>
                         {message || "This needs a self-hosted or managed RXJ server."}{" "}
                         A managed private server has every feature and no limits, set up
@@ -32,7 +33,7 @@ export const UpgradeModal = ({
                 <AlertDialogFooter>
                     <AlertDialogCancel>Close</AlertDialogCancel>
                     <AlertDialogAction asChild>
-                        <Link href="/pricing" prefetch={false}>See the managed server</Link>
+                        <Link href="/upgrade" prefetch={false}>Upgrade</Link>
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

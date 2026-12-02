@@ -2,9 +2,19 @@ import { TRPCError } from "@trpc/server";
 import z from "zod";
 import { getUsage } from "@/lib/subscription/usage-counts";
 import { resolveWorkspace } from "@/lib/workspaces";
-import { createTRPCRouter, viewerProcedure } from "@/trpc/init";
+import { loadAccountAccess } from "@/lib/subscription/account-access";
+import { createTRPCRouter, protectedProcedure, viewerProcedure } from "@/trpc/init";
 
 export const subscriptionRouter = createTRPCRouter({
+    // The signed-in user's own account: paid, trial (and the days left) or
+    // expired. Read by the sidebar's Upgrade button. Not a workspace
+    // procedure, so it also answers once the trial has ended.
+    getAccess: protectedProcedure.query(async ({ ctx }) => {
+        const access = await loadAccountAccess(ctx.auth.user.id);
+
+        return { state: access.state, daysLeft: access.daysLeft };
+    }),
+
     // The plan of the workspace the browser is in (its owner's) and what it
     // has used. With `own`, the signed-in user's own: what Billing is about.
     // The same answer as GET /api/subscription/current, but in the page's
