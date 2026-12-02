@@ -18167,6 +18167,20 @@ pour()</code></pre>
       assert.ok(existsSync(file), file);
     }
 
+    // The trial and upgrade page of a signed-in account is not indexed
+    assert.ok(PRIVATE_PATHS.includes("/upgrade"));
+
+    // A real date only on the legal pages, read from LEGAL.updated
+    const { legalLastModified } = await import("@/features/marketing/lib/seo-routes");
+    assert.equal(legalLastModified("21 November 2026")?.toISOString(), "2026-11-21T00:00:00.000Z");
+    assert.equal(legalLastModified("not a date"), null);
+    const entries = buildSitemap("https://rxj.example", false);
+    const byUrl = new Map(entries.map((entry) => [entry.url, entry]));
+    assert.ok(byUrl.get("https://rxj.example/privacy")?.lastModified instanceof Date);
+    assert.equal(byUrl.get("https://rxj.example/privacy")?.changeFrequency, "yearly");
+    assert.equal("lastModified" in (byUrl.get("https://rxj.example") ?? {}), false);
+    assert.equal(byUrl.get("https://rxj.example")?.changeFrequency, "weekly");
+
     assert.deepEqual(buildRobots("https://rxj.example", true), { rules: { userAgent: "*", disallow: "/" } });
     assert.deepEqual(buildSitemap("https://rxj.example", true), []);
 
