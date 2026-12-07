@@ -9,7 +9,7 @@ export const LEGAL = {
   operator: "RJ Umair",
   email: "umairajput711@gmail.com",
   country: "Pakistan",
-  updated: "21 November 2026",
+  updated: "5 December 2026",
 } as const;
 
 export type LegalSection = {
@@ -84,7 +84,31 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       "Polar: payments and subscriptions.",
       "Resend: account emails.",
       "Google and GitHub: sign-in, if you choose them.",
+      "Google: website analytics (Google Analytics), only if you accept analytics cookies. See \"Analytics and cookies\" below.",
       "AI model providers (such as OpenAI, Anthropic, Google, DeepSeek and others): when a workflow uses RXJ's built-in AI credits, the prompt is sent to the provider of the model it uses. With your own API key, your data goes to that provider under your own account.",
+    ],
+  },
+  {
+    id: "analytics",
+    title: "Analytics and cookies",
+    paragraphs: [
+      "To see how people find and use RXJ, this website and the hosted app use Google Analytics, loaded through Google Tag Manager. It runs only if you choose \"Accept analytics\" in the cookie banner. Until then, and if you decline, Google Analytics sets no cookies, and Google receives at most cookieless signals that cannot tell one visit from another.",
+      "If you accept, Google Analytics collects:",
+    ],
+    list: [
+      "the pages you visit on RXJ and how you move between them, with the address cut to the page itself: query strings, which can hold one-time codes, are removed before anything is sent (only utm_ campaign tags on links to RXJ are kept);",
+      "your device, operating system, browser and screen size;",
+      "your approximate location (country and city), derived by Google from your IP address, which Google Analytics does not store;",
+      "the site that sent you to RXJ.",
+    ],
+  },
+  {
+    id: "analytics-choices",
+    title: "Your analytics choices",
+    paragraphs: [
+      "Google Analytics never receives your name, email address, account or workspace details, your workflows, credentials or execution data. It is not loaded on your customers' public chat and form pages, on password reset and two-factor pages, or on any server you run yourself. We do not use it for advertising: advertising storage and personalisation stay switched off.",
+      "You can change your choice at any time with \"Cookie settings\" at the bottom of the website or under Settings, Profile in the app. Declining removes the Google Analytics cookies from your browser. Your choice is kept in your browser's local storage, not in a cookie.",
+      "Google LLC processes this data for us as a processor, under Google's data processing terms. Google's privacy policy is at https://policies.google.com/privacy, and how Google uses data from sites that use its services is explained at https://policies.google.com/technologies/partner-sites.",
     ],
   },
   {
