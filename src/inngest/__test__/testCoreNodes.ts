@@ -3269,7 +3269,7 @@ const main = async () => {
     const csp = headersFor(rules, "/workflows")["Content-Security-Policy-Report-Only"];
     for (const directive of [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
+      "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://www.googletagmanager.com https://tagmanager.google.com",
       "frame-src 'self' https://challenges.cloudflare.com",
       "object-src 'none'",
       "base-uri 'self'",
@@ -3328,6 +3328,17 @@ const main = async () => {
       assert.equal(headersFor(rules, path)["X-Frame-Options"], "DENY", path);
     }
     assert.match(headersFor(rules, "/forms/node_1")["Content-Security-Policy-Report-Only"], /frame-ancestors 'none'/);
+
+    // Google Tag Manager on the app's pages, never on the embeddable chat
+    // page, and no new frame sources
+    for (const path of ["/chat", "/chat/node_1"]) {
+      const csp = headersFor(rules, path)["Content-Security-Policy-Report-Only"];
+      assert.equal(/googletagmanager|tagmanager\.google|fonts\.g/.test(csp), false, path);
+      assert.ok(csp.split("; ").includes("script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com"), path);
+    }
+    assert.ok(csp.split("; ").includes("frame-src 'self' https://challenges.cloudflare.com"));
+    assert.ok(csp.split("; ").includes("connect-src 'self' https: wss:"));
+    assert.ok(csp.split("; ").includes("img-src 'self' data: blob: https:"));
 
     // A prefix listed there, and only that, may be framed
     const embeddable = security.getSecurityHeaderRules({ production: true, embeddablePrefixes: ["/embed"] });
@@ -18186,6 +18197,120 @@ pour()</code></pre>
 
     // The Sentry test pages are gone: anyone could fill the Sentry quota with them
     assert.ok(!existsSync("src/app/sentry-example-page") && !existsSync("src/app/api/sentry-example-api"));
+  });
+
+  await test("analytics: where Google Tag Manager loads, and never on the self-hosted edition", async () => {
+    const analytics = await import("@/config/analytics");
+    const { readFileSync, existsSync } = await import("node:fs");
+    const id = "GTM-57ZBN8X4";
+    const load = (path: string, options: { id?: string | null; selfHosted?: boolean } = {}) =>
+      analytics.shouldLoadAnalytics(path, { id, selfHosted: false, ...options });
+
+    // Loads on the marketing pages, sign-up and sign-in, and the app
+    for (const path of [
+      "/", "/pricing", "/docs", "/about", "/contact", "/terms", "/privacy",
+      "/signup", "/login", "/forgot-password",
+      "/workflows", "/workflows/abc", "/workflows/abc/evaluations", "/executions", "/executions/x",
+      "/settings/profile", "/billing", "/upgrade", "/managed-server/thanks",
+      // Prefixes are whole segments
+      "/chats", "/formsx", "/apiary", "/workflows/chat",
+    ]) {
+      assert.equal(load(path), true, path);
+    }
+
+    // Never on customers' public pages, the API, or URLs with a secret
+    for (const path of [
+      "/chat", "/chat/x", "/forms/x", "/forms/wait/exec/token",
+      "/api", "/api/approvals/x", "/api/webhooks/trigger/wf", "/api/files/abc", "/api/auth/verify-email",
+      "/widget.js", "/monitoring",
+      "/reset-password", "/verify-email", "/two-factor",
+    ]) {
+      assert.equal(load(path), false, path);
+    }
+    for (const path of ["/chat", "/forms", "/api", "/widget.js", "/reset-password", "/verify-email", "/two-factor"]) {
+      assert.ok(analytics.ANALYTICS_BLOCKED_PATHS.includes(path), path);
+    }
+
+    // Never self-hosted, never without a valid id
+    assert.equal(load("/", { selfHosted: true }), false);
+    for (const bad of [null, "", "  ", "GTM-", "gtm-57zbn8x4", "UA-12345-1", "GTM-57ZBN8X4<script>", "AW-123"]) {
+      assert.equal(load("/", { id: bad }), false, String(bad));
+    }
+    assert.equal(load("/", { id: "G-ABC123XYZ" }), true);
+    assert.equal(load(""), false);
+
+    // The environment: off when unset, empty, invalid or self-hosted
+    assert.equal(analytics.readAnalyticsId({ NEXT_PUBLIC_GTM_ID: id }), id);
+    assert.equal(analytics.readAnalyticsId({ NEXT_PUBLIC_GTM_ID: ` ${id} ` }), id);
+    assert.equal(analytics.readAnalyticsId({ NEXT_PUBLIC_GTM_ID: "G-ABC123" }), "G-ABC123");
+    assert.equal(analytics.readAnalyticsId({}), null);
+    assert.equal(analytics.readAnalyticsId({ NEXT_PUBLIC_GTM_ID: "" }), null);
+    assert.equal(analytics.readAnalyticsId({ NEXT_PUBLIC_GTM_ID: "nonsense" }), null);
+    assert.equal(analytics.readAnalyticsId({ NEXT_PUBLIC_GTM_ID: id, NEXT_PUBLIC_SELF_HOSTED: "true" }), null);
+    assert.equal(analytics.isTagManagerId(id), true);
+    assert.equal(analytics.isTagManagerId("G-ABC123"), false);
+
+    // A warning only for a value that is set but not an id
+    assert.equal(analytics.getAnalyticsWarning({}), null);
+    assert.equal(analytics.getAnalyticsWarning({ NEXT_PUBLIC_GTM_ID: id }), null);
+    assert.match(analytics.getAnalyticsWarning({ NEXT_PUBLIC_GTM_ID: "nonsense" }) ?? "", /NEXT_PUBLIC_GTM_ID/);
+    assert.equal(analytics.getAnalyticsWarning({ NEXT_PUBLIC_GTM_ID: "nonsense", NEXT_PUBLIC_SELF_HOSTED: "true" }), null);
+    assert.match(readFileSync("src/instrumentation.ts", "utf8"), /getAnalyticsWarning\(/);
+
+    // Without NEXT_PUBLIC_GTM_ID (as in CI): off
+    if (!process.env.NEXT_PUBLIC_GTM_ID) {
+      assert.equal(analytics.analyticsId, null);
+      assert.equal(analytics.isAnalyticsEnabled, false);
+    }
+
+    // The banner uses the marketing styles on the marketing pages only
+    for (const path of ["/", "/pricing", "/privacy", "/docs/"]) assert.equal(analytics.isMarketingPath(path), true, path);
+    for (const path of ["/login", "/workflows", "/settings/profile"]) assert.equal(analytics.isMarketingPath(path), false, path);
+
+    // Stored choice
+    assert.equal(analytics.parseConsent("granted"), "granted");
+    assert.equal(analytics.parseConsent("denied"), "denied");
+    assert.equal(analytics.parseConsent("yes"), null);
+    assert.equal(analytics.parseConsent(null), null);
+
+    // Loaded once, from the root layout; nothing in the self-hosted image's files
+    assert.match(readFileSync("src/app/layout.tsx", "utf8"), /<Analytics \/>/);
+    assert.match(readFileSync("src/features/analytics/components/analytics.tsx", "utf8"), /from "@next\/third-parties\/google"/);
+    for (const file of ["Dockerfile", "self-host/docker-compose.yml", "self-host/env.example"]) {
+      if (existsSync(file)) assert.equal(readFileSync(file, "utf8").includes("NEXT_PUBLIC_GTM_ID"), false, file);
+    }
+
+    // No account details in the dataLayer
+    const gtag = readFileSync("src/features/analytics/lib/gtag.ts", "utf8");
+    assert.doesNotMatch(gtag, /\b(?:email|name|userId|user_id|workspaceId|workflowId|workflowName)\s*:/);
+    assert.match(gtag, /ad_storage: "denied"/);
+    assert.match(gtag, /wait_for_update: 500/);
+
+    // Privacy policy and footer
+    const { PRIVACY_SECTIONS } = await import("@/features/marketing/lib/legal-content");
+    assert.ok(PRIVACY_SECTIONS.some((section) => section.id === "analytics"));
+    assert.match(readFileSync("src/features/marketing/components/site-footer.tsx", "utf8"), /<CookieSettingsButton/);
+  });
+
+  await test("analytics: page addresses are sent without their query string", async () => {
+    const { cleanPageUrl } = await import("@/config/analytics");
+
+    assert.equal(cleanPageUrl("https://rxj.example/workflows/abc?token=secret#node"), "https://rxj.example/workflows/abc");
+    assert.equal(
+      cleanPageUrl("https://rxj.example/billing?checkout_id=chk_1&signature=s&expires=9"),
+      "https://rxj.example/billing"
+    );
+    assert.equal(cleanPageUrl("https://rxj.example/"), "https://rxj.example/");
+    assert.equal(cleanPageUrl("https://rxj.example"), "https://rxj.example/");
+    assert.equal(cleanPageUrl("http://localhost:3000/executions/x?page=2"), "http://localhost:3000/executions/x");
+    // Campaign tags stay, everything else goes
+    assert.equal(
+      cleanPageUrl("https://rxj.example/pricing?utm_source=x&checkout_id=c&utm_campaign=launch"),
+      "https://rxj.example/pricing?utm_source=x&utm_campaign=launch"
+    );
+    for (const bad of [null, undefined, "", "not a url", "javascript:alert(1)", "data:text/html,x"]) {
+      assert.equal(cleanPageUrl(bad), null, String(bad));
+    }
   });
 
   await test("trial: no free account, 7 days to try, then the app and every run stop until the account upgrades", async () => {

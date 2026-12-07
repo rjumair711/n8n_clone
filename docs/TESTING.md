@@ -2756,6 +2756,26 @@ Needs the `existing_accounts_trial` migration applied (it runs on the production
 | 10 | Sign in as an admin (`ADMIN_EMAILS`) with no trial date | never locked |
 | 11 | Self-hosted server | no Upgrade button, /upgrade goes to /workflows |
 
+## T68. Analytics (Google Tag Manager) and the cookie banner
+
+Build or run with `NEXT_PUBLIC_GTM_ID=GTM-57ZBN8X4` (it is read at build time: restart `npm run dev` after setting it). Open DevTools → Network, filter `googletagmanager|google-analytics|collect`. Use a fresh private window, or clear `rxj.analytics-consent` from Local Storage between runs.
+
+| # | Do | Expect |
+|---|----|--------|
+| 1 | Open `/` | one `gtm.js?id=GTM-57ZBN8X4` request; the banner bottom right in the marketing style; in the console `dataLayer` starts with `consent default` (all four `denied`, `wait_for_update: 500`), then `{page_location, page_referrer}`, `gtm.js`, `rxj_page_view` |
+| 2 | Before choosing, look at a `collect` request (only once the container has a GA4 tag) | `gcs=G100`; no `_ga` cookie |
+| 3 | Click **Accept analytics** | the banner closes; `dataLayer` gets `consent update` with `analytics_storage: "granted"`, ads still `denied`; later hits carry `gcs=G101`; `_ga` cookie set |
+| 4 | Reload | no banner; the stored choice is applied before `gtm.js` |
+| 5 | Footer → **Cookie settings** → **Decline** | `consent update` with `analytics_storage: "denied"`; the `_ga` cookies are gone |
+| 6 | Open `/pricing?checkout_id=abc&utm_source=x` | the `rxj_page_view` `page_location` is `.../pricing?utm_source=x` |
+| 7 | Sign in, open `/workflows`, then a workflow | banner in the app theme (if no choice yet), in the editor above the minimap, clear of the zoom controls; each page sends one `rxj_page_view` without a query string |
+| 8 | Settings → Profile | **Analytics cookies** card; **Cookie settings** reopens the banner |
+| 9 | Open a public form `/forms/<id>` and a chat page `/chat/<id>` in a fresh window | no `gtm.js`, no banner, no `dataLayer` |
+| 10 | Open `/reset-password?token=x` and `/two-factor` in a fresh window | no `gtm.js`, no banner |
+| 11 | Build without `NEXT_PUBLIC_GTM_ID`, or with `NEXT_PUBLIC_GTM_ID=nonsense` | no script, no banner, no Cookie settings link or card anywhere; with `nonsense` the server logs a warning at startup |
+| 12 | Self-hosted image (`NEXT_PUBLIC_SELF_HOSTED=true`) with the id set | nothing loads, no banner |
+| 13 | With **Reduce motion** on in the OS | the banner appears without sliding in |
+
 # When something fails
 
 Note the node, the exact values you entered, and the error text from the

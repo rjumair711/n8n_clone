@@ -56,6 +56,11 @@ export const getSentryCspReportUri = (dsn: string | undefined | null): string | 
   }
 };
 
+// Google Tag Manager and GA4, and Tag Manager's preview (debug) mode
+const ANALYTICS_SCRIPT_SOURCES = "https://www.googletagmanager.com https://tagmanager.google.com";
+const ANALYTICS_PREVIEW_STYLE_SOURCES = "https://tagmanager.google.com https://fonts.googleapis.com";
+const ANALYTICS_PREVIEW_FONT_SOURCES = "https://fonts.gstatic.com";
+
 /**
  * The Content-Security-Policy of the pages. Sent as
  * Content-Security-Policy-Report-Only for now: browsers report what would
@@ -69,24 +74,35 @@ export const getSentryCspReportUri = (dsn: string | undefined | null): string | 
  *   img-src      node icons, avatars from Google and GitHub, QR codes
  *   connect-src  the app's own API, Inngest Realtime (wss) and Sentry
  *   frame-src    the Turnstile widget is an iframe
+ *
+ * With `analytics` (every page but the embeddable ones), Google Tag
+ * Manager and GA4 (src/config/analytics.ts): gtm.js and gtag.js from
+ * www.googletagmanager.com, and Tag Manager's preview mode from
+ * tagmanager.google.com (its script, styles and fonts). Their hits go to
+ * *.google-analytics.com, *.analytics.google.com and
+ * www.googletagmanager.com, which img-src and connect-src already allow
+ * (any https). No frame-src: the <noscript> iframe is not used.
  */
 export const buildContentSecurityPolicy = ({
   reportUri,
   frameable = false,
+  analytics = false,
   development = false,
 }: {
   reportUri?: string | null;
   // For EMBEDDABLE_PATH_PREFIXES: leaves frame-ancestors to the route
   frameable?: boolean;
+  // Google Tag Manager / GA4; never on EMBEDDABLE_PATH_PREFIXES
+  analytics?: boolean;
   // React's dev mode needs eval for its error overlay and fast refresh
   development?: boolean;
 } = {}): string =>
   [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${development ? " 'unsafe-eval'" : ""} https://challenges.cloudflare.com`,
-    "style-src 'self' 'unsafe-inline'",
+    `script-src 'self' 'unsafe-inline'${development ? " 'unsafe-eval'" : ""} https://challenges.cloudflare.com${analytics ? ` ${ANALYTICS_SCRIPT_SOURCES}` : ""}`,
+    `style-src 'self' 'unsafe-inline'${analytics ? ` ${ANALYTICS_PREVIEW_STYLE_SOURCES}` : ""}`,
     "img-src 'self' data: blob: https:",
-    "font-src 'self' data:",
+    `font-src 'self' data:${analytics ? ` ${ANALYTICS_PREVIEW_FONT_SOURCES}` : ""}`,
     "connect-src 'self' https: wss:",
     "frame-src 'self' https://challenges.cloudflare.com",
     "worker-src 'self' blob:",
@@ -130,9 +146,10 @@ export const getSecurityHeaderRules = ({
   reportUri?: string | null;
   embeddablePrefixes?: readonly string[];
 } = {}): HeaderRule[] => {
+  // Analytics only where it can load: never on the embeddable pages
   const cspHeader = (frameable: boolean): Header => ({
     key: "Content-Security-Policy-Report-Only",
-    value: buildContentSecurityPolicy({ reportUri, frameable, development: !production }),
+    value: buildContentSecurityPolicy({ reportUri, frameable, analytics: !frameable, development: !production }),
   });
 
   const referrer: Header = {

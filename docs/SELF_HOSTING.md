@@ -49,7 +49,8 @@ Only Caddy is open to the internet, on ports 80 and 443.
   credential or daily message limits. Pricing and Billing are gone; the
   domain opens the app.
 * Nothing is sent to RXJ. Error reports (Sentry) are off unless you
-  build the image with your own Sentry DSN.
+  build the image with your own Sentry DSN, and Google Analytics is
+  never loaded (there is no cookie banner).
 * "RXJ AI (included)" uses the provider keys that *you* add as an admin
   under Settings. Each account still has the Pro plan's monthly credit
   allowance, so one account cannot run up your AI bill without limit.

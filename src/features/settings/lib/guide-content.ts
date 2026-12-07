@@ -941,6 +941,22 @@ const CHAPTERS = (nodeCount: number): GuideChapter[] => [
         ],
       },
       {
+        id: "analytics",
+        title: "Analytics and cookies",
+        hostedOnly: true,
+        points: [
+          "The website and the app use Google Analytics (through Google Tag Manager) to count page visits, and only after you choose **Accept analytics** in the cookie banner.",
+          "Google never gets your name, email, workspace, workflows, credentials or execution data. Query strings, which can hold one-time codes, are removed from page addresses before anything is sent.",
+          "It never loads on your public chat pages and forms, so your visitors are not tracked by RXJ, nor on password reset and two-factor pages.",
+          "Change your choice under **Settings → Profile → Analytics cookies**, or with **Cookie settings** at the bottom of the website.",
+          "A self-hosted or managed private server never loads it.",
+        ],
+        links: [
+          { label: "Profile", href: "/settings/profile" },
+          { label: "Privacy policy", href: "/privacy" },
+        ],
+      },
+      {
         id: "good-habits",
         title: "Good habits",
         points: [

@@ -19,6 +19,14 @@ export async function register() {
     const { getTurnstileWarning } = await import("./lib/turnstile");
     const turnstileWarning = getTurnstileWarning();
     if (turnstileWarning) console.warn(turnstileWarning);
+
+    // Read when the app was built; an invalid id loads nothing
+    const { getAnalyticsWarning } = await import("./config/analytics");
+    const analyticsWarning = getAnalyticsWarning({
+      NEXT_PUBLIC_GTM_ID: process.env.NEXT_PUBLIC_GTM_ID,
+      NEXT_PUBLIC_SELF_HOSTED: process.env.NEXT_PUBLIC_SELF_HOSTED,
+    });
+    if (analyticsWarning) console.warn(analyticsWarning);
   }
 
   if (process.env.NEXT_RUNTIME === "edge") {

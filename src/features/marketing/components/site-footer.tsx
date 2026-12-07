@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { RxjLogo } from "./rxj-logo";
+import { CookieSettingsButton } from "@/features/analytics/components/cookie-settings-button";
 
 const CONTAINER = "mx-auto w-full max-w-6xl px-4 sm:px-6";
 
@@ -82,10 +83,12 @@ export const SiteFooter = () => (
     <div
       className={cn(
         CONTAINER,
-        "mt-12 border-t border-m-line pt-6 text-sm text-m-muted",
+        "mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-m-line pt-6 text-sm text-m-muted",
       )}
     >
       <p>© {new Date().getFullYear()} RXJ. All rights reserved.</p>
+      {/* Reopens the analytics banner; not shown when analytics is off */}
+      <CookieSettingsButton className="transition-colors hover:text-m-fg" />
     </div>
   </footer>
 );
