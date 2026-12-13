@@ -18313,6 +18313,23 @@ pour()</code></pre>
     }
   });
 
+  await test("footer: directory badges link back in a way their checkers accept", async () => {
+    const { DIRECTORY_BADGES } = await import("@/features/marketing/lib/featured-on");
+    const { readFileSync } = await import("node:fs");
+
+    assert.equal(new Set(DIRECTORY_BADGES.map((badge) => badge.name)).size, DIRECTORY_BADGES.length);
+    for (const badge of DIRECTORY_BADGES) {
+      assert.equal(new URL(badge.href).protocol, "https:", badge.name);
+      // A badge comes from the directory it links to
+      if (badge.image) assert.equal(new URL(badge.image.src).host, new URL(badge.href).host, badge.name);
+    }
+
+    // A followed link, and nothing on a self-hosted server
+    const footer = readFileSync("src/features/marketing/components/site-footer.tsx", "utf8");
+    assert.doesNotMatch(footer, /rel="[^"]*nofollow/);
+    assert.match(footer, /SELF_HOSTED \? null : \(/);
+  });
+
   await test("trial: no free account, 7 days to try, then the app and every run stop until the account upgrades", async () => {
     const access = await import("@/lib/subscription/access");
     const { readFileSync, existsSync } = await import("node:fs");

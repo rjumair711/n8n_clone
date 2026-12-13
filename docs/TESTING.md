@@ -2777,6 +2777,16 @@ Build or run with `NEXT_PUBLIC_GTM_ID=GTM-57ZBN8X4` (it is read at build time: r
 | 12 | Self-hosted image (`NEXT_PUBLIC_SELF_HOSTED=true`) with the id set | nothing loads, no banner |
 | 13 | With **Reduce motion** on in the OS | the banner appears without sliding in |
 
+## T69. "Featured on" badges in the footer
+
+| # | Do | Expect |
+|---|----|--------|
+| 1 | Open `/` and scroll to the footer | a "Featured on" row with 10 badges: 6 pictures and 4 with the name as text, none broken |
+| 2 | Click each one | opens the directory in a new tab (the Launchpadly and SaaSLineup pages exist once RXJ is submitted there) |
+| 3 | View the page source | each link is in the HTML, without `nofollow` |
+| 4 | Open it on a phone width | the badges wrap, nothing scrolls sideways |
+| 5 | Self-hosted image | no "Featured on" row |
+
 # When something fails
 
 Note the node, the exact values you entered, and the error text from the
