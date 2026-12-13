@@ -2064,15 +2064,15 @@ Every account gets every node, template and feature, with the same limits. Use t
 
 | # | Do | Expect |
 | - | -- | ------ |
-| 1 | Sign up a new account | no trial banner anywhere; Settings → Usage shows Workflows and Credentials as Unlimited and Executions out of 2,000 |
+| 1 | Sign up a new account | Settings → Usage shows Workflows and Credentials as Unlimited and Executions out of 2,000 |
 | 2 | Add a Schedule Trigger, Google Sheets, Gmail, WhatsApp, AI Agent and Browser node | none has a lock; the workflow saves and runs |
 | 3 | Pick the SSH node (hosted app) | "SSH is only available on a self-hosted or managed RXJ server (see Pricing)"; the dialog's button opens `/pricing` |
 | 4 | Templates gallery | no plan badges or plan filter; every starter opens with **Use template** |
 | 5 | Create 10 workflows and 5 credentials | all are created |
 | 6 | Settings → API Keys | open |
 | 7 | Send 21 emails in a day | all are sent (the daily cap is 1,000) |
-| 8 | Billing | no "Current plan", "Upgrade" or trial; the billing portal is still there |
-| 9 | Landing page, Docs and the FAQ | "Start for free"; no "free trial", "Pro plan" or plan prices |
+| 8 | Billing | no "Current plan"; the billing portal is still there (the trial is tested in T67) |
+| 9 | Landing page, Docs and the FAQ | "Start for free"; no "Pro plan" or plan prices (the trial wording is tested in T67) |
 | 10 | A viewer of a workspace tries to change a workflow | the role error is shown as it is, not the managed server dialog |
 | 11 | The same account with plan `PRO` in the database | exactly the same as steps 1 to 8 |
 
@@ -2755,6 +2755,7 @@ Needs the `existing_accounts_trial` migration applied (it runs on the production
 | 9 | Buy the managed server with the account's email (Polar sandbox), come back | the app opens again and every template is open |
 | 10 | Sign in as an admin (`ADMIN_EMAILS`) with no trial date | never locked |
 | 11 | Self-hosted server | no Upgrade button, /upgrade goes to /workflows |
+| 12 | Landing page FAQ "Is it free? Are there plans?", Docs → Create your account, Settings → Platform guide → Usage, limits and billing | all three describe the 7-day free trial and the upgrade after it; none says there is no trial |
 
 ## T68. Analytics (Google Tag Manager) and the cookie banner
 

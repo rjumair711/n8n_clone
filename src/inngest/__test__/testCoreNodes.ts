@@ -18375,6 +18375,20 @@ pour()</code></pre>
     assert.ok(!existsSync("src/app/(dashboard)/(rest)/upgrade"));
     assert.match(read("src/components/app-sidebar.tsx"), /<UpgradeButton \/>/);
 
+    // What the site says about it: the FAQ, the Docs page and the in-app guide
+    const { FAQ } = await import("@/features/marketing/lib/content");
+    const { DOCS_SECTIONS } = await import("@/features/marketing/lib/docs-content");
+    const { buildGuide } = await import("@/features/settings/lib/guide-content");
+    const copy = [
+      JSON.stringify(FAQ),
+      JSON.stringify(DOCS_SECTIONS),
+      JSON.stringify(buildGuide({ nodeCount: 1, selfHosted: false })),
+    ];
+    for (const text of copy) {
+      assert.match(text, /7-day free trial|has 7 days to try RXJ/);
+      assert.doesNotMatch(text, /no trials?\b|no plans or trials/i);
+    }
+
     // Existing free accounts get 7 days from the migration, once
     const migration = read("prisma/migrations/20261202164058_existing_accounts_trial/migration.sql");
     assert.match(migration, /SET "trialEndsAt" = CURRENT_TIMESTAMP \+ INTERVAL '7 days'/);

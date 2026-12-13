@@ -1429,6 +1429,7 @@ There is no free account on the hosted app (`src/lib/subscription/access.ts`):
 * **Upgrading** is buying the managed private server (`MANAGED_SERVER_CHECKOUT_PATH`, the email of the account filled in). A live managed server subscription (`active`, `trialing`, `past_due`) unlocks the account; it is linked to the account by its verified email the first time the account opens a page after paying. Also unlocked: accounts with an older paid plan (any plan but FREE), admins (`ADMIN_EMAILS`), and every self-hosted server (no trial there).
 * **The sidebar** has an **Upgrade** button above the account menu while the account is on its trial, with the days left.
 * **Existing accounts** got 7 days from the moment the `existing_accounts_trial` migration ran (free accounts without a trial date or with one in the past). An account without a trial date is treated as having 7 days from when it was made.
+* **The wording** in the landing page FAQ, the Docs page and the Platform guide describes the trial, with the number of days from `TRIAL_DAYS`.
 * Not covered: a teammate in someone else's workspace is locked by their own account's trial, not by the workspace owner's.
 
 ## No plans: one set of limits

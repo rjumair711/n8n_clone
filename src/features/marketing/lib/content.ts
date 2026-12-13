@@ -17,6 +17,7 @@ import {
 import { getNodeLabel } from "@/config/node-labels";
 import { PLAN_LIMITS } from "@/config/plans";
 import { MANAGED_SERVER_OFFER } from "@/config/pricing-plans";
+import { TRIAL_DAYS } from "@/lib/subscription/access";
 
 // The words of the landing page. Everything here describes something the
 // app does today (see README.md); numbers come from the code, not from
@@ -216,7 +217,7 @@ export const FAQ = [
   },
   {
     question: "Is it free? Are there plans?",
-    answer: `There are no plans and no trial. Every account can use every node, template and feature, with no card asked for, as many workflows as it likes, ${number(free.monthlyExecutions)} executions a month and daily caps on outgoing messages. SSH runs only on a server of your own.`,
+    answer: `A new account gets a ${TRIAL_DAYS}-day free trial, with no card asked for: every node except SSH, a selection of templates, as many workflows as you like, up to ${number(free.monthlyExecutions)} executions a month and daily caps on outgoing messages. After the trial the app and your workflows pause until you upgrade to the managed private server, for ${MANAGED_SERVER_OFFER.price} a month. Your workflows and credentials are kept. There are no other plans, and running RXJ on your own server is free.`,
   },
   {
     question: "What does the managed private server add?",

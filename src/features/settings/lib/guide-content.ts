@@ -1,5 +1,6 @@
 import { ACCOUNT_MESSAGE_CAPS } from "@/config/message-caps";
 import { HOSTED_MONTHLY_EXECUTIONS } from "@/config/plans";
+import { TRIAL_DAYS } from "@/lib/subscription/access";
 
 // The words of Settings → Help → Platform guide: how to use every part of
 // RXJ, written for customers. Like the Docs page (marketing/lib/docs-content.ts)
@@ -849,9 +850,10 @@ const CHAPTERS = (nodeCount: number): GuideChapter[] => [
     topics: [
       {
         id: "everything-included",
-        title: "Everything is included",
+        title: "Your free trial and what is included",
         body: [
-          `There are no plans and no trials: every account can use every node, template and feature, with as many workflows and credentials as it likes, and ${number(HOSTED_MONTHLY_EXECUTIONS)} workflow runs a month. Every run counts, whatever started it (a test in the editor, a webhook, a chat message, an evaluation row). Deleting executions does not give runs back. The count starts again on the 1st (UTC).`,
+          `A new account has a ${TRIAL_DAYS}-day free trial with every node except SSH, a selection of templates, and as many workflows and credentials as it likes. After the trial the app and your workflows pause until you upgrade; your workflows and credentials are kept. Upgrading also opens every template.`,
+          `An account can start ${number(HOSTED_MONTHLY_EXECUTIONS)} workflow runs a month. Every run counts, whatever started it (a test in the editor, a webhook, a chat message, an evaluation row). Deleting executions does not give runs back. The count starts again on the 1st (UTC).`,
         ],
         links: [{ label: "Usage", href: "/settings/usage" }],
       },
