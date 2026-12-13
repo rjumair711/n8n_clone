@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { SELF_HOSTED } from "@/config/self-hosted";
 import { cn } from "@/lib/utils";
+import { DIRECTORY_BADGES } from "../lib/featured-on";
 import { RxjLogo } from "./rxj-logo";
 import { CookieSettingsButton } from "@/features/analytics/components/cookie-settings-button";
 
@@ -44,6 +46,52 @@ const COLUMNS = [
   },
 ];
 
+// Not on a self-hosted server: these are RXJ's listings, not its owner's
+const FeaturedOn = () =>
+  SELF_HOSTED ? null : (
+    <section
+      aria-labelledby="featured-on-title"
+      className={cn(CONTAINER, "mt-12 border-t border-m-line pt-8")}
+    >
+      <h2
+        id="featured-on-title"
+        className="text-sm font-medium text-m-fg"
+      >
+        Featured on
+      </h2>
+      <ul className="mt-4 flex flex-wrap items-center gap-3">
+        {DIRECTORY_BADGES.map((badge) => (
+          <li key={badge.name}>
+            <a
+              href={badge.href}
+              target="_blank"
+              rel="noopener"
+              className="flex h-10 items-center rounded-md text-sm text-m-muted transition-opacity hover:opacity-80"
+            >
+              {badge.image ? (
+                // biome-ignore lint/performance/noImgElement: the directories check for their own badge address
+                <img
+                  src={badge.image.src}
+                  alt={`Featured on ${badge.name}`}
+                  width={badge.image.width}
+                  height={badge.image.height}
+                  loading="lazy"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  className="h-10 w-auto"
+                />
+              ) : (
+                <span className="flex h-full items-center rounded-md border border-m-line px-4">
+                  {badge.name}
+                </span>
+              )}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+
 export const SiteFooter = () => (
   <footer className="mkt-ink border-t border-m-line py-14">
     <div
@@ -79,6 +127,8 @@ export const SiteFooter = () => (
         </nav>
       ))}
     </div>
+
+    <FeaturedOn />
 
     <div
       className={cn(
