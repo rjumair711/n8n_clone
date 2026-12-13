@@ -1,4 +1,5 @@
 import { PLAN_LIMITS } from "@/config/plans";
+import { TRIAL_DAYS } from "@/lib/subscription/access";
 import { NODE_COUNT } from "./content";
 
 // The words of the Docs page (/docs): a getting-started guide. Like
@@ -26,8 +27,8 @@ export const DOCS_SECTIONS: DocsSection[] = [
       "Sign up with an email and password, or with Google or GitHub. No card is asked for.",
     items: [
       {
-        term: "Everything included",
-        text: `There are no plans or trials. Every account can use every node, template and feature, with as many workflows as it likes and ${free.monthlyExecutions.toLocaleString("en-US")} executions a month.`,
+        term: "Your free trial",
+        text: `A new account has ${TRIAL_DAYS} days to try RXJ: every node except SSH, a selection of templates, as many workflows as you like and up to ${free.monthlyExecutions.toLocaleString("en-US")} executions a month. After that, upgrade to keep using the app and running your workflows; nothing you made is deleted.`,
       },
       {
         term: "Your own server",
