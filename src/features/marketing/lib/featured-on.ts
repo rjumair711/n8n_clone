@@ -28,11 +28,6 @@ const launchSite = (name: string, id: string): DirectoryBadge => ({
 
 export const DIRECTORY_BADGES: DirectoryBadge[] = [
   {
-    name: "Twelve Tools",
-    href: "https://twelve.tools",
-    image: { src: "https://twelve.tools/badge0-dark.svg", width: 200, height: 54 },
-  },
-  {
     name: "Yo.directory",
     href: "https://yo.directory/",
     image: {
