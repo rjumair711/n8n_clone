@@ -28,11 +28,6 @@ const launchSite = (name: string, id: string): DirectoryBadge => ({
 
 export const DIRECTORY_BADGES: DirectoryBadge[] = [
   {
-    name: "Twelve Tools",
-    href: "https://twelve.tools",
-    image: { src: "https://twelve.tools/badge0-dark.svg", width: 200, height: 54 },
-  },
-  {
     name: "Yo.directory",
     href: "https://yo.directory/",
     image: {
@@ -98,13 +93,4 @@ export const DIRECTORY_BADGES: DirectoryBadge[] = [
   launchSite("FindToolFor", "findtoolfor"),
   launchSite("Trusted Launches", "trustedlaunches"),
   launchSite("Verified Launches", "verifiedlaunches"),
-  {
-    name: "Turbo0",
-    href: "https://turbo0.com/item/rxj",
-    image: {
-      src: "https://img.turbo0.com/badge-listed-dark.svg",
-      width: 482,
-      height: 161,
-    },
-  },
 ];
