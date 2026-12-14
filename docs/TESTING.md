@@ -2781,7 +2781,7 @@ Build or run with `NEXT_PUBLIC_GTM_ID=GTM-57ZBN8X4` (it is read at build time: r
 
 | # | Do | Expect |
 |---|----|--------|
-| 1 | Open `/` and scroll to the footer | a "Featured on" row with 10 badges: 8 pictures, the launched.tools badge and Launchtory as text, none broken |
+| 1 | Open `/` and scroll to the footer | a "Featured on" row with 16 badges: 14 pictures, the launched.tools badge and Launchtory as text, none broken |
 | 2 | Click each one | opens the directory in a new tab (some RXJ pages there answer 404 until the directory has approved it) |
 | 3 | View the page source | each link is in the HTML, without `nofollow` |
 | 4 | Open it on a phone width | the badges wrap, nothing scrolls sideways |

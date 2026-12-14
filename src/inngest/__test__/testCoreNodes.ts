@@ -18320,8 +18320,12 @@ pour()</code></pre>
     assert.equal(new Set(DIRECTORY_BADGES.map((badge) => badge.name)).size, DIRECTORY_BADGES.length);
     for (const badge of DIRECTORY_BADGES) {
       assert.equal(new URL(badge.href).protocol, "https:", badge.name);
-      // A badge comes from the directory it links to
-      if (badge.image) assert.equal(new URL(badge.image.src).host, new URL(badge.href).host, badge.name);
+      // A badge comes from the directory it links to, or a subdomain of it
+      if (badge.image) {
+        const host = new URL(badge.href).host;
+        const imageHost = new URL(badge.image.src).host;
+        assert.ok(imageHost === host || imageHost.endsWith(`.${host}`), badge.name);
+      }
     }
 
     // A followed link, and nothing on a self-hosted server
