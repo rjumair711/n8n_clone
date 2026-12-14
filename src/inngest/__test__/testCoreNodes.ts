@@ -18332,6 +18332,12 @@ pour()</code></pre>
     const footer = readFileSync("src/features/marketing/components/site-footer.tsx", "utf8");
     assert.doesNotMatch(footer, /rel="[^"]*nofollow/);
     assert.match(footer, /SELF_HOSTED \? null : \(/);
+
+    // The picture's tag is in the HTML whether it loads or not: that is where
+    // the directories look for it
+    const picture = readFileSync("src/features/marketing/components/directory-badge-image.tsx", "utf8");
+    assert.match(picture, /<img\s+ref=\{ref\}\s+src=\{image\.src\}/);
+    assert.doesNotMatch(picture, /failed (\?|&&) \(?\s*<img/);
   });
 
   await test("trial: no free account, 7 days to try, then the app and every run stop until the account upgrades", async () => {
