@@ -14,6 +14,18 @@ export type DirectoryBadge = {
   markup?: "launched-tools";
 };
 
+// Five directories that run on the same software: same badge address and
+// the same link to RXJ's page there
+const launchSite = (name: string, id: string): DirectoryBadge => ({
+  name,
+  href: `https://${id}.com/projects/rxj?utm_source=badge`,
+  image: {
+    src: `https://${id}.com/${id}/images/badges/featured-on-dark.svg`,
+    width: 150,
+    height: 44,
+  },
+});
+
 export const DIRECTORY_BADGES: DirectoryBadge[] = [
   {
     name: "Twelve Tools",
@@ -80,5 +92,19 @@ export const DIRECTORY_BADGES: DirectoryBadge[] = [
     // It looks for a link to this page, not to its homepage
     name: "Launchtory",
     href: "https://launchtory.com/projects/rxj-tau-vercel-app",
+  },
+  launchSite("Looking For Tools", "lookingfortools"),
+  launchSite("GoLanz", "golanz"),
+  launchSite("FindToolFor", "findtoolfor"),
+  launchSite("Trusted Launches", "trustedlaunches"),
+  launchSite("Verified Launches", "verifiedlaunches"),
+  {
+    name: "Turbo0",
+    href: "https://turbo0.com/item/rxj",
+    image: {
+      src: "https://img.turbo0.com/badge-listed-dark.svg",
+      width: 482,
+      height: 161,
+    },
   },
 ];
