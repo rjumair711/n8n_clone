@@ -2781,8 +2781,8 @@ Build or run with `NEXT_PUBLIC_GTM_ID=GTM-57ZBN8X4` (it is read at build time: r
 
 | # | Do | Expect |
 |---|----|--------|
-| 1 | Open `/` and scroll to the footer | a "Featured on" row with 10 badges: 6 pictures and 4 with the name as text, none broken |
-| 2 | Click each one | opens the directory in a new tab (the Launchpadly and SaaSLineup pages exist once RXJ is submitted there) |
+| 1 | Open `/` and scroll to the footer | a "Featured on" row with 10 badges: 8 pictures, the launched.tools badge and Launchtory as text, none broken |
+| 2 | Click each one | opens the directory in a new tab (some RXJ pages there answer 404 until the directory has approved it) |
 | 3 | View the page source | each link is in the HTML, without `nofollow` |
 | 4 | Open it on a phone width | the badges wrap, nothing scrolls sideways |
 | 5 | Self-hosted image | no "Featured on" row |

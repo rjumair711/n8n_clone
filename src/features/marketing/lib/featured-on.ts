@@ -7,10 +7,11 @@ export type DirectoryBadge = {
   name: string;
   href: string;
   // The directory's own badge, at its own size. Without one, the row shows
-  // the name as text: the badge is only handed out after signing in
-  // (Launchtory, launched.tools, ShipOrSleep), or its image is behind a bot
-  // check and would show as broken (DailyPings).
+  // the name as text (Launchtory only asks for a link).
   image?: { src: string; width: number; height: number };
+  // launched.tools gives its badge as HTML, not as an image: the footer
+  // draws it (LaunchedToolsBadge)
+  markup?: "launched-tools";
 };
 
 export const DIRECTORY_BADGES: DirectoryBadge[] = [
@@ -29,7 +30,6 @@ export const DIRECTORY_BADGES: DirectoryBadge[] = [
     },
   },
   {
-    // The page in the link exists once RXJ is submitted there
     name: "Launchpadly",
     href: "https://launchpadly.co/startup/rxj?ref=badge",
     image: {
@@ -53,13 +53,32 @@ export const DIRECTORY_BADGES: DirectoryBadge[] = [
     image: { src: "https://firstlook.tools/badge/badge_dark.svg", width: 160, height: 44 },
   },
   {
-    // The page in the link exists once RXJ is submitted there
     name: "SaaSLineup",
     href: "https://saaslineup.com/product/rxj?ref=badge",
     image: { src: "https://saaslineup.com/badge/rxj.svg", width: 182, height: 46 },
   },
-  { name: "Launchtory", href: "https://launchtory.com" },
-  { name: "launched.tools", href: "https://launched.tools" },
-  { name: "ShipOrSleep", href: "https://shiporsleep.com" },
-  { name: "DailyPings", href: "https://dailypings.com" },
+  {
+    name: "ShipOrSleep",
+    href: "https://shiporsleep.com/",
+    image: {
+      src: "https://shiporsleep.com/badges/listed-on-shiporsleep.svg",
+      width: 190,
+      height: 56,
+    },
+  },
+  {
+    name: "DailyPings",
+    href: "https://dailypings.com/p/rxj",
+    image: { src: "https://dailypings.com/badge.svg", width: 179, height: 32 },
+  },
+  {
+    name: "launched.tools",
+    href: "https://launched.tools/tools/rxj",
+    markup: "launched-tools",
+  },
+  {
+    // It looks for a link to this page, not to its homepage
+    name: "Launchtory",
+    href: "https://launchtory.com/projects/rxj-tau-vercel-app",
+  },
 ];

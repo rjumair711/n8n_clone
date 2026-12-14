@@ -46,6 +46,38 @@ const COLUMNS = [
   },
 ];
 
+// launched.tools' own badge, which it gives as HTML. Its checker reads the
+// page's source, so keep the words and the look as they are.
+const LaunchedToolsBadge = () => (
+  <span
+    className="flex h-full items-center gap-2 rounded-[10px] border px-3"
+    style={{ background: "#15170F", borderColor: "#D4D7C9" }}
+  >
+    <span
+      className="flex size-[22px] items-center justify-center rounded-md"
+      style={{ background: "#C6F94E" }}
+    >
+      <svg width="13" height="13" viewBox="128 120 264 264" aria-hidden="true">
+        <path d="M214 120 L392 120 L392 298 Z" fill="#15170F" />
+        <path
+          d="M156 356 L322 190"
+          stroke="#15170F"
+          strokeWidth="78"
+          fill="none"
+        />
+      </svg>
+    </span>
+    <span className="flex flex-col font-sans leading-tight">
+      <span className="text-xs font-bold" style={{ color: "#F5F6F0" }}>
+        Featured on launched.tools
+      </span>
+      <span className="text-[10px]" style={{ color: "#878C79" }}>
+        REVIEWED ✓
+      </span>
+    </span>
+  </span>
+);
+
 // Not on a self-hosted server: these are RXJ's listings, not its owner's
 const FeaturedOn = () =>
   SELF_HOSTED ? null : (
@@ -80,6 +112,8 @@ const FeaturedOn = () =>
                   referrerPolicy="no-referrer"
                   className="h-10 w-auto"
                 />
+              ) : badge.markup === "launched-tools" ? (
+                <LaunchedToolsBadge />
               ) : (
                 <span className="flex h-full items-center rounded-md border border-m-line px-4">
                   {badge.name}
