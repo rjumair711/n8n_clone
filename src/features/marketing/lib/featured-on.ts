@@ -93,13 +93,4 @@ export const DIRECTORY_BADGES: DirectoryBadge[] = [
   launchSite("FindToolFor", "findtoolfor"),
   launchSite("Trusted Launches", "trustedlaunches"),
   launchSite("Verified Launches", "verifiedlaunches"),
-  {
-    name: "Turbo0",
-    href: "https://turbo0.com/item/rxj",
-    image: {
-      src: "https://img.turbo0.com/badge-listed-dark.svg",
-      width: 482,
-      height: 161,
-    },
-  },
 ];
