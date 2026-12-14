@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SELF_HOSTED } from "@/config/self-hosted";
 import { cn } from "@/lib/utils";
 import { DIRECTORY_BADGES } from "../lib/featured-on";
+import { DirectoryBadgeImage } from "./directory-badge-image";
 import { RxjLogo } from "./rxj-logo";
 import { CookieSettingsButton } from "@/features/analytics/components/cookie-settings-button";
 
@@ -101,17 +102,7 @@ const FeaturedOn = () =>
               className="flex h-10 items-center rounded-md text-sm text-m-muted transition-opacity hover:opacity-80"
             >
               {badge.image ? (
-                // biome-ignore lint/performance/noImgElement: the directories check for their own badge address
-                <img
-                  src={badge.image.src}
-                  alt={`Featured on ${badge.name}`}
-                  width={badge.image.width}
-                  height={badge.image.height}
-                  loading="lazy"
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                  className="h-10 w-auto"
-                />
+                <DirectoryBadgeImage name={badge.name} image={badge.image} />
               ) : badge.markup === "launched-tools" ? (
                 <LaunchedToolsBadge />
               ) : (
