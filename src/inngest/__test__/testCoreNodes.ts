@@ -18157,6 +18157,66 @@ pour()</code></pre>
     assert.match(readFileSync("src/features/admin/components/admin-nav.tsx", "utf8"), /\{ href: "\/admin\/errors", title: "Errors" \}/);
   });
 
+  await test("admin email: one email to every account, each its own copy", async () => {
+    const broadcast = await import("@/lib/admin-broadcast");
+    const { readFileSync, existsSync } = await import("node:fs");
+
+    // What may be sent
+    const ok = { subject: "New in RXJ", message: "We added a YouTube node today." };
+    assert.equal(broadcast.broadcastSchema.parse(ok).audience, "all");
+    assert.equal(broadcast.broadcastSchema.parse({ ...ok, audience: "verified" }).audience, "verified");
+    for (const bad of [
+      { ...ok, subject: "x" },
+      { ...ok, subject: "x".repeat(151) },
+      { ...ok, message: "short" },
+      { ...ok, message: "x".repeat(10001) },
+      { ...ok, audience: "admins" },
+    ]) {
+      assert.equal(broadcast.broadcastSchema.safeParse(bad).success, false, JSON.stringify(bad).slice(0, 60));
+    }
+
+    // The email: escaped, one-line subject, the first name in the greeting
+    const email = broadcast.buildBroadcastEmail({
+      appUrl: "https://app.rxj.example/",
+      subject: "News\r\nBcc: x@y.z",
+      message: "Line one\n<img src=x onerror=alert(1)>",
+      name: "Ali Khan",
+    });
+    assert.equal(email.subject, "News Bcc: x@y.z");
+    assert.match(email.text, /^Hi Ali,\n\nLine one\n<img/);
+    assert.match(email.text, /https:\/\/app\.rxj\.example$/);
+    assert.doesNotMatch(email.html, /<img/);
+    assert.equal(broadcast.greetingName("ali@shop.pk"), "");
+    assert.equal(broadcast.greetingName(null), "");
+    assert.match(broadcast.buildBroadcastEmail({ appUrl: "x", subject: "s", message: "m", name: "" }).text, /^Hi,\n/);
+
+    // Batches of 100 (Resend's limit), each address once
+    assert.deepEqual(broadcast.toBatches([...Array(250).keys()]).map((batch) => batch.length), [100, 100, 50]);
+    assert.deepEqual(broadcast.toBatches([]), []);
+    assert.deepEqual(
+      broadcast.uniqueRecipients([{ email: "A@x.pk" }, { email: " a@x.pk " }, { email: "" }, { email: null }, { email: "b@x.pk" }]).map((user) => user.email),
+      ["A@x.pk", "b@x.pk"]
+    );
+
+    // The router: looking needs an admin, sending also two-factor; each
+    // batch has an idempotency key; a real send is in the audit log
+    const router = readFileSync("src/features/admin/server/routers.ts", "utf8");
+    assert.match(router, /broadcastAudience: adminProcedure/);
+    assert.match(router, /broadcast: adminActionProcedure/);
+    assert.match(router, /resend\.batch\.send\(emails, \{\s+idempotencyKey: `broadcast-\$\{input\.sendId\}-/);
+    assert.match(router, /recipients\.length > BROADCAST_MAX_RECIPIENTS/);
+    assert.match(router, /action: "admin\.broadcast_sent"/);
+    const audit = await import("@/lib/audit-actions");
+    assert.ok("admin.broadcast_sent" in audit.AUDIT_ACTIONS);
+
+    // The page: under Admin → Email, sending asks first
+    assert.match(readFileSync("src/features/admin/components/admin-nav.tsx", "utf8"), /\{ href: "\/admin\/email", title: "Email" \}/);
+    assert.ok(existsSync("src/app/(dashboard)/(rest)/admin/email/page.tsx"));
+    const page = readFileSync("src/features/admin/components/broadcast-page.tsx", "utf8");
+    assert.match(page, /<AlertDialogAction onClick=\{\(\) => submit\(false\)\}>Send now<\/AlertDialogAction>/);
+    assert.match(page, /Send me a test/);
+  });
+
   await test("robots.txt and sitemap: public pages only, nothing on a self-hosted server", async () => {
     const { buildRobots, buildSitemap, PRIVATE_PATHS } = await import("@/features/marketing/lib/seo-routes");
     const { existsSync } = await import("node:fs");

@@ -2476,6 +2476,26 @@ Make two test workflows fail (for example an HTTP Request to
 | 8 | As a non-admin, `/admin/errors` | "page not found" |
 
 
+## T51b. Admin: email every account
+
+**Step 6 emails every account in the database.** Run it only where every
+account is a test account you own (never against the production
+database). Needs `RESEND_API_KEY`; with the `onboarding@resend.dev`
+sender Resend delivers only to the Resend account's own address.
+
+| # | Do | Expect |
+| - | -- | ------ |
+| 1 | As an admin without two-factor, Admin → **Email** | "Sending needs two-factor authentication" and both buttons off |
+| 2 | Turn on two-factor, come back | the form; "Every account (N)" and "Only accounts with a verified email (M)" |
+| 3 | Subject "x" | the send buttons stay off and say "Give the email a subject" |
+| 4 | Subject and a message with two lines, press **Send me a test** | "Test sent to <your address>"; the email starts "Hi <first name>," with both lines and ends "The RXJ team" |
+| 5 | Press **Send to N accounts** | asks "Send this email to N accounts?"; **Cancel** sends nothing |
+| 6 | Press it again and **Send now** | "Sent to N accounts", the form empties; each test inbox has its own copy, with no other address on it |
+| 7 | Settings → Audit log | "Email sent to all accounts" with the subject and how many were sent (the test in step 4 is not there) |
+| 8 | Remove `RESEND_API_KEY`, restart, open the page | "Email cannot be sent: RESEND_API_KEY is not set" |
+| 9 | As a non-admin, `/admin/email` | "page not found" |
+
+
 ## T52. English-only templates
 
 Needs the `english_only_templates` migration applied (it runs on the production deploy after merging). It deletes the 104 Urdu and Arabic starter rows the app added itself (`createdById = 'system'`, ids `tpl_starter_*_ur` / `_ar`), and makes the "Product descriptions" starter write English only; nothing else.

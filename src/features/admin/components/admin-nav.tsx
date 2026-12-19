@@ -12,6 +12,7 @@ export const ADMIN_SECTIONS = [
     { href: "/admin/support", title: "Support" },
     { href: "/admin/customers", title: "Customers" },
     { href: "/admin/errors", title: "Errors" },
+    { href: "/admin/email", title: "Email" },
     ...(SELF_HOSTED ? [] : [{ href: "/admin/servers", title: "Managed servers" }]),
 ] as const;
 
