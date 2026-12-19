@@ -33,6 +33,7 @@ export const AUDIT_ACTIONS = {
   "managed_server.assigned": "Private server assigned to an account",
   "support.replied": "Support message answered",
   "support.status_changed": "Support message status changed",
+  "admin.broadcast_sent": "Email sent to all accounts",
   "auth.sign_in": "Signed in",
   "account.name_changed": "Name changed",
   "account.password_changed": "Password changed",

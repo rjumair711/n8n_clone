@@ -20,6 +20,15 @@ import {
     type FailedRun,
 } from "@/lib/admin-errors";
 import { getServerState } from "@/lib/managed-server";
+import {
+    BROADCAST_BATCH_PAUSE_MS,
+    BROADCAST_MAX_RECIPIENTS,
+    broadcastSchema,
+    buildBroadcastEmail,
+    toBatches,
+    uniqueRecipients,
+    type BroadcastAudience,
+} from "@/lib/admin-broadcast";
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -49,6 +58,11 @@ const statusSchema = z.enum(SUPPORT_STATUSES);
 
 // The Customers page lists at most this many accounts (the busiest first)
 const CUSTOMERS_MAX = 500;
+
+const broadcastWhere = (audience: BroadcastAudience): Prisma.UserWhereInput =>
+    audience === "verified" ? { emailVerified: true } : {};
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export const adminRouter = createTRPCRouter({
     // The Overview tiles
@@ -520,6 +534,111 @@ export const adminRouter = createTRPCRouter({
             });
 
             return { status, emailed };
+        }),
+
+    // Admin → Email: how many accounts an email to everyone would reach,
+    // and whether email can be sent at all
+    broadcastAudience: adminProcedure.query(async ({ ctx }) => {
+        const [all, verified] = await Promise.all([
+            prisma.user.count(),
+            prisma.user.count({ where: broadcastWhere("verified") }),
+        ]);
+        return {
+            all,
+            verified,
+            max: BROADCAST_MAX_RECIPIENTS,
+            canSend: !!process.env.RESEND_API_KEY,
+            canAct: canUseAdminActions(ctx.auth.user),
+            adminEmail: ctx.auth.user.email,
+        };
+    }),
+
+    // Admin → Email: one email to every account (or only the verified
+    // ones), each its own copy, or a test copy to the admin alone.
+    // `sendId` comes from the page once per press of Send: Resend drops a
+    // batch it has already had with the same key, so a retried request
+    // does not email anyone twice.
+    broadcast: adminActionProcedure
+        .input(
+            broadcastSchema.extend({
+                test: z.boolean().default(false),
+                sendId: z.string().uuid(),
+            })
+        )
+        .mutation(async ({ ctx, input }) => {
+            const apiKey = process.env.RESEND_API_KEY;
+            if (!apiKey) {
+                throw new TRPCError({
+                    code: "PRECONDITION_FAILED",
+                    message: "Email cannot be sent: RESEND_API_KEY is not set.",
+                });
+            }
+
+            const users = input.test
+                ? [{ email: ctx.auth.user.email, name: ctx.auth.user.name }]
+                : await prisma.user.findMany({
+                      where: broadcastWhere(input.audience),
+                      orderBy: { createdAt: "asc" },
+                      select: { email: true, name: true },
+                  });
+            const recipients = uniqueRecipients(users);
+            if (!recipients.length) {
+                throw new TRPCError({ code: "BAD_REQUEST", message: "There is no one to send it to." });
+            }
+            if (recipients.length > BROADCAST_MAX_RECIPIENTS) {
+                throw new TRPCError({
+                    code: "BAD_REQUEST",
+                    message: `There are ${recipients.length} accounts; this page sends to at most ${BROADCAST_MAX_RECIPIENTS} at once.`,
+                });
+            }
+
+            const resend = new Resend(apiKey);
+            const from = process.env.EMAIL_FROM || "RXJ <onboarding@resend.dev>";
+            const appUrl = getAppUrl();
+            const batches = toBatches(recipients);
+            let sent = 0;
+            let failed = 0;
+            let firstError: string | null = null;
+
+            for (const [index, batch] of batches.entries()) {
+                if (index > 0) await sleep(BROADCAST_BATCH_PAUSE_MS);
+                const emails = batch.map((recipient) => {
+                    const email = buildBroadcastEmail({
+                        appUrl,
+                        subject: input.subject,
+                        message: input.message,
+                        name: recipient.name,
+                    });
+                    return { from, to: recipient.email, subject: email.subject, text: email.text, html: email.html };
+                });
+                try {
+                    const { error } = await resend.batch.send(emails, {
+                        idempotencyKey: `broadcast-${input.sendId}-${input.test ? "test" : index}`,
+                    });
+                    if (error) {
+                        failed += batch.length;
+                        firstError ??= error.message;
+                        console.error("Broadcast batch was not sent:", error.message);
+                    } else {
+                        sent += batch.length;
+                    }
+                } catch (error) {
+                    failed += batch.length;
+                    const message = error instanceof Error ? error.message : String(error);
+                    firstError ??= message;
+                    console.error("Broadcast batch error:", message);
+                }
+            }
+
+            if (!input.test) {
+                await recordAudit({
+                    userId: ctx.auth.user.id,
+                    action: "admin.broadcast_sent",
+                    target: `Email "${input.subject.slice(0, 80)}" to ${input.audience === "verified" ? "verified accounts" : "every account"}: ${sent} sent, ${failed} not sent`,
+                });
+            }
+
+            return { sent, failed, total: recipients.length, error: firstError };
         }),
 
     setSupportStatus: adminActionProcedure
