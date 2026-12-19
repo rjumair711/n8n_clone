@@ -82,6 +82,11 @@ import { primeExternalSecrets } from "@/lib/external-secrets";
 import { redactString } from "@/lib/redaction";
 import { getAppUrl } from "@/lib/app-url";
 import {
+  OVERLAP_LOOKBACK_MS,
+  SKIPPED_OVERLAP_MESSAGE,
+  findEarlierRun,
+} from "./overlapping-runs";
+import {
   EXECUTION_CANCEL_EVENT,
   getFormLink,
   getResumeLink,
@@ -238,7 +243,7 @@ export const executeWorkflow =
       const execution = await step.run("init-execution", async () => {
         let found = await prisma.execution.findUnique({
           where: { id: executionId },
-          include: { workflow: { select: { saveExecutionData: true } } },
+          include: { workflow: { select: { saveExecutionData: true, skipOverlappingRuns: true } } },
         });
 
         // Queued ahead by the heartbeat (trigger-heartbeat.ts): the execution
@@ -271,7 +276,7 @@ export const executeWorkflow =
               status: ExecutionStatus.RUNNING,
               triggerSource: TRIGGER_SOURCES.SCHEDULE,
             },
-            include: { workflow: { select: { saveExecutionData: true } } },
+            include: { workflow: { select: { saveExecutionData: true, skipOverlappingRuns: true } } },
           });
         }
 
@@ -301,11 +306,67 @@ export const executeWorkflow =
         return {
           id: found.id,
           startedAt: found.startedAt.toISOString(),
+          skipOverlappingRuns: found.workflow.skipOverlappingRuns,
         };
       });
 
       if (!execution) {
         return { workflowId, skipped: "The schedule no longer applies." };
+      }
+
+      // =========================================
+      // SKIP A RUN WHILE ONE IS STILL RUNNING
+      // =========================================
+
+      // Before the run is counted against the monthly limit. A workflow
+      // called by another one (Execute Workflow, an agent tool) always
+      // runs: its caller is waiting for the answer.
+      if (
+        execution.skipOverlappingRuns &&
+        !(Number(event.data.callDepth) > 0)
+      ) {
+        const earlierRun = await step.run("check-overlapping-run", async () => {
+          const running = await prisma.execution.findMany({
+            where: {
+              workflowId,
+              status: ExecutionStatus.RUNNING,
+              id: { not: execution.id },
+              startedAt: {
+                gte: new Date(Date.now() - OVERLAP_LOOKBACK_MS),
+                lte: new Date(execution.startedAt),
+              },
+            },
+            select: { id: true, startedAt: true },
+          });
+
+          const earlier = findEarlierRun(
+            { id: execution.id, startedAt: execution.startedAt },
+            running
+          );
+          if (!earlier) return null;
+
+          const completedAt = new Date();
+          await prisma.execution.update({
+            where: { id: execution.id },
+            data: {
+              status: ExecutionStatus.FAILED,
+              error: SKIPPED_OVERLAP_MESSAGE,
+              completedAt,
+              durationMs:
+                completedAt.getTime() - new Date(execution.startedAt).getTime(),
+            },
+          });
+
+          return earlier.id;
+        });
+
+        if (earlierRun) {
+          return {
+            workflowId,
+            executionId: execution.id,
+            skipped: SKIPPED_OVERLAP_MESSAGE,
+          };
+        }
       }
 
       // =========================================

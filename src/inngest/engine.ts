@@ -398,23 +398,30 @@ const walk = async <N extends EngineNode, C extends EngineConnection>({
       );
 
       for (let index = 0; index < items.length; index++) {
+        // The body runs once per iteration, with {{loop.item}}
+        const iterationContext: WorkflowContext = {
+          ...context,
+          [variableName]: {
+            item: items[index],
+            index,
+            total: items.length,
+            isFirst: index === 0,
+            isLast: index === items.length - 1,
+          },
+        };
+
+        // {{error}} is set by a node with "On Error: Continue". Each item
+        // starts without one, so an IF in the body sees only a failure of
+        // this item, not one left over from an earlier item
+        delete iterationContext.error;
+
         context = await walk({
           graph,
           scope: loopBodies.get(id)!,
           startNodeIds: new Set(),
           activeEdges: new Set(bodyEdges),
-          // The body runs once per iteration, with {{loop.item}}
           edgeItems: new Map(),
-          context: {
-            ...context,
-            [variableName]: {
-              item: items[index],
-              index,
-              total: items.length,
-              isFirst: index === 0,
-              isLast: index === items.length - 1,
-            },
-          },
+          context: iterationContext,
           runNode,
         });
       }

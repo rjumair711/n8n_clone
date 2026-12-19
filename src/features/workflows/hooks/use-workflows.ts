@@ -211,6 +211,32 @@ export const useSetSaveExecutionData = () => {
 }
 
 /**
+ * Hook for the workflow setting "Skip a run while one is still running"
+ */
+
+export const useSetSkipOverlappingRuns = () => {
+
+    const queryClient = useQueryClient()
+    const trpc = useTRPC()
+
+    return useMutation(trpc.workflows.setSkipOverlappingRuns.mutationOptions({
+        onSuccess: (data) => {
+            toast.success(
+                data.skipOverlappingRuns
+                    ? `"${data.name}" now skips a run while one is still running`
+                    : `"${data.name}" can run several times at once again`
+            )
+            queryClient.invalidateQueries(
+                trpc.workflows.getOne.queryOptions({ id: data.id })
+            )
+        },
+        onError: (error) => {
+            toast.error(`Failed to update workflow: ${error.message}`)
+        }
+    }))
+}
+
+/**
  * Hook to update a workflow name
  */
 

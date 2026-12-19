@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SidebarTrigger } from '@/components/ui/sidebar'
 import { Switch } from '@/components/ui/switch'
-import { useDuplicateWorkflow, useExportWorkflow, useSetSaveExecutionData, useSetWorkflowActive, useSuspenseWorkflow, useUpdateWorkflowName } from '@/features/workflows/hooks/use-workflows'
+import { useDuplicateWorkflow, useExportWorkflow, useSetSaveExecutionData, useSetSkipOverlappingRuns, useSetWorkflowActive, useSuspenseWorkflow, useUpdateWorkflowName } from '@/features/workflows/hooks/use-workflows'
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { WorkflowBudgetDialog } from '@/features/ai-usage/components/workflow-budget-dialog'
 import { FlaskConicalIcon, SaveIcon, SettingsIcon, Workflow } from 'lucide-react'
@@ -47,6 +47,7 @@ export const EditorSaveButton = ({ workflowId }: { workflowId: string }) => {
 export const EditorSettingsMenu = ({ workflowId }: { workflowId: string }) => {
     const { data: workflow } = useSuspenseWorkflow(workflowId)
     const setSaveExecutionData = useSetSaveExecutionData()
+    const setSkipOverlappingRuns = useSetSkipOverlappingRuns()
     const exportWorkflow = useExportWorkflow()
     const duplicateWorkflow = useDuplicateWorkflow()
     const router = useRouter()
@@ -89,6 +90,23 @@ export const EditorSettingsMenu = ({ workflowId }: { workflowId: string }) => {
                             Runs keep only their status and errors. They cannot be
                             retried, and a webhook that answers &quot;when the last node
                             finishes&quot; gets an empty answer.
+                        </p>
+                    </div>
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                    checked={workflow.skipOverlappingRuns}
+                    disabled={setSkipOverlappingRuns.isPending}
+                    onCheckedChange={(skip) =>
+                        setSkipOverlappingRuns.mutate({ id: workflowId, skip })
+                    }
+                    className='items-start'
+                >
+                    <div className='space-y-1'>
+                        <div>Skip a run while one is still running</div>
+                        <p className='text-xs text-muted-foreground'>
+                            A run that starts while an earlier one is still going
+                            ends at once, marked as failed. Stops a slow schedule or
+                            a second click from doing the same work twice.
                         </p>
                     </div>
                 </DropdownMenuCheckboxItem>

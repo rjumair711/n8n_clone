@@ -2807,6 +2807,18 @@ Build or run with `NEXT_PUBLIC_GTM_ID=GTM-57ZBN8X4` (it is read at build time: r
 | 4 | Open it on a phone width | the badges wrap, nothing scrolls sideways |
 | 5 | Self-hosted image | no "Featured on" row |
 
+## T70. Loop errors per item, and "Skip a run while one is still running"
+
+Use a Google Sheet with columns `Email` and `Invite sent` and three rows. Give the second row an invalid email such as `not-an-email`.
+
+| # | Do | Expect |
+|---|----|--------|
+| 1 | Trigger manually → Google Sheets (Get Rows, Variable `testers`) → Loop (List `testers.rows`). "Each item" → Gmail (Send a Message, To `{{loop.item.Email}}`, On Error **Continue**) → IF (`error.message` **Exists**). IF false → Google Sheets (Update Row, match `Email` = `{{loop.item.Email}}`, set `Invite sent: Yes`); IF true → Google Sheets (Update Row, same match, set `Invite sent: Failed`). Execute | rows 1 and 3: `Yes`; row 2: `Failed`. The third person is not marked failed because of the second |
+| 2 | Add a Delay of 60 seconds in the loop body. Gear → turn on **Skip a run while one is still running**. Execute, and Execute again while the first run is still going | a toast confirms the setting. The second run ends at once as failed with "Skipped: an earlier run of this workflow was still running..."; the first run finishes normally |
+| 3 | Turn the setting off and repeat 2 | both runs go on |
+| 4 | With the setting on, call the workflow from another workflow's Execute Workflow node while it is running | the called run is not skipped |
+| 5 | Settings → Duplicate a workflow with the setting on | the copy has it on too |
+
 # When something fails
 
 Note the node, the exact values you entered, and the error text from the

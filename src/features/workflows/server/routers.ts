@@ -294,6 +294,7 @@ export const workflowsRouter = createTRPCRouter({
                         userId: ownerId,
                         workspaceId: source.workspaceId ?? ctx.workspace.id,
                         saveExecutionData: source.saveExecutionData,
+                        skipOverlappingRuns: source.skipOverlappingRuns,
                         aiBudgetCents: source.aiBudgetCents,
                         timezone: source.timezone,
                         // In the same folder, with the same tags
@@ -555,6 +556,22 @@ export const workflowsRouter = createTRPCRouter({
                 },
                 data: { saveExecutionData: input.save },
                 select: { id: true, name: true, saveExecutionData: true },
+            })
+        }),
+
+    // "Skip a run while one is still running"
+    setSkipOverlappingRuns: editorProcedure
+        .input(z.object({ id: z.string(), skip: z.boolean() }))
+        .mutation(async ({ ctx, input }) => {
+            await getOwnedWorkflow(input.id, ctx.workspace.ownerId);
+
+            return prisma.workflow.update({
+                where: {
+                    id: input.id,
+                    userId: ctx.workspace.ownerId
+                },
+                data: { skipOverlappingRuns: input.skip },
+                select: { id: true, name: true, skipOverlappingRuns: true },
             })
         }),
 
@@ -1002,6 +1019,7 @@ export const workflowsRouter = createTRPCRouter({
                 name: workflow.name,
                 active: workflow.active,
                 saveExecutionData: workflow.saveExecutionData,
+                skipOverlappingRuns: workflow.skipOverlappingRuns,
                 timezone: workflow.timezone,
                 nodes,
                 edges

@@ -1447,6 +1447,82 @@ const main = async () => {
     );
   });
 
+  await test("Loop: each item starts without the {{error}} of an earlier item", async () => {
+    const people = [{ email: "a@x.test" }, { email: "b@x.test" }, { email: "c@x.test" }];
+
+    const { context, calls } = await runItems(
+      [
+        { id: "start", type: "MANUAL_TRIGGER" },
+        { id: "loop", type: "LOOP", data: { variableName: "loop" } },
+        { id: "send", type: "GMAIL" },
+        { id: "check", type: "IF" },
+        { id: "sent", type: "GOOGLE_SHEETS" },
+        { id: "failed", type: "GOOGLE_SHEETS" },
+        { id: "report", type: "SLACK" },
+      ],
+      [
+        edge("start", "loop"),
+        edge("loop", "send", "loop"),
+        edge("send", "check"),
+        edge("check", "sent", "true"),
+        edge("check", "failed", "false"),
+        edge("loop", "report", "done"),
+      ],
+      {
+        loop: (ctx) => ({ ...ctx, loop: { items: people, total: people.length } }),
+        // "On Error: Continue" for the second person only
+        send: (ctx) =>
+          ctx.loop.item.email === "b@x.test"
+            ? { ...ctx, error: { message: "Invalid To header", nodeId: "send" } }
+            : { ...ctx, gmail: { id: `id-${ctx.loop.index}` } },
+        check: (ctx) => ({ ...ctx, ifResult: !ctx.error }),
+      },
+      // A failure before the loop does not reach the first item either
+      { error: { message: "from before the loop" } }
+    );
+
+    const routed = calls
+      .filter((call) => call.id === "sent" || call.id === "failed")
+      .map((call) => `${call.id}:${call.context.loop.item.email}`);
+    assert.deepEqual(routed, ["sent:a@x.test", "failed:b@x.test", "sent:c@x.test"]);
+
+    // Every pass after a failure starts clean
+    const checks = calls.filter((call) => call.id === "send");
+    assert.deepEqual(checks.map((call) => call.context.error), [undefined, undefined, undefined]);
+
+    // "Done" runs once, after the last item
+    assert.equal(calls.filter((call) => call.id === "report").length, 1);
+    assert.equal(context.loop.done, true);
+  });
+
+  await test("Skip a run while one is still running: only the later run gives way", async () => {
+    const { findEarlierRun, OVERLAP_LOOKBACK_MS } = await import("@/inngest/overlapping-runs");
+    const now = new Date("2026-12-19T10:00:00.000Z");
+    const at = (iso: string) => new Date(iso);
+
+    const first = { id: "b-first", startedAt: at("2026-12-19T09:50:00.000Z") };
+    const second = { id: "a-second", startedAt: at("2026-12-19T09:55:00.000Z") };
+
+    // Each sees the other as running: the later one stops, the earlier goes on
+    assert.equal(findEarlierRun(second, [first, second], now)?.id, "b-first");
+    assert.equal(findEarlierRun(first, [first, second], now), null);
+    // Nothing else running
+    assert.equal(findEarlierRun(first, [], now), null);
+
+    // Started in the same millisecond: the smaller id goes on, never both stop
+    const sameA = { id: "run-a", startedAt: "2026-12-19T09:58:00.000Z" };
+    const sameB = { id: "run-b", startedAt: "2026-12-19T09:58:00.000Z" };
+    assert.equal(findEarlierRun(sameA, [sameA, sameB], now), null);
+    assert.equal(findEarlierRun(sameB, [sameA, sameB], now)?.id, "run-a");
+
+    // A run left as RUNNING by a crash a day ago no longer blocks
+    const stuck = { id: "old", startedAt: new Date(now.getTime() - OVERLAP_LOOKBACK_MS - 1) };
+    assert.equal(findEarlierRun(second, [stuck], now), null);
+
+    // Several earlier runs: the earliest is named
+    assert.equal(findEarlierRun(second, [first, { id: "c", startedAt: at("2026-12-19T09:40:00.000Z") }], now)?.id, "c");
+  });
+
   await test("the real list nodes read the incoming items and feed each other", async () => {
     const numbers = [{ n: 3 }, { n: 1 }, { n: 2 }];
 

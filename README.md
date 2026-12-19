@@ -26,7 +26,7 @@ The platform is designed as a scalable SaaS product with:
 * Topological dependency resolution
 * Shared execution context between nodes
 * Modular execution engine
-* Per-node error handling from the node toolbar: On Error (Stop / Continue), Retry On Fail, Execute Once
+* Per-node error handling from the node toolbar: On Error (Stop / Continue), Retry On Fail, Execute Once. A node set to Continue leaves `{{error.message}}` for the nodes after it; inside a Loop, each item starts without the error of an earlier item, so an IF on `{{error.message}}` (Exists) routes only the item that failed
 * Build with AI: describe a workflow, or a change to the one on the canvas, and a model builds it (see "Build with AI")
 
 ---
@@ -1342,6 +1342,8 @@ The same redaction of well-known shapes runs on everything sent to Sentry (error
 **Retention.** On the **Executions** page, **Execution data retention** sets how long your execution data is kept: 7, 30 (default) or 90 days. A nightly job deletes older executions with their node data. An execution from the current month keeps its row (status, times and error message) until the month ends, because the monthly execution limit counts it; everything else about it is deleted. Running executions are not touched.
 
 **Don't save node input/output.** In the editor, the gear button next to the Active switch has this workflow setting (off by default). When it is on, runs of that workflow store only their status, times and errors (redacted as above). Such runs cannot be retried, the execution page shows no data for them, and a webhook that answers "when the last node finishes" returns an empty object; use a Respond to Webhook node instead.
+
+**Skip a run while one is still running.** The same gear menu has this workflow setting (off by default). When it is on, a run that starts while an earlier run of the same workflow is still running ends at once: it is marked failed with the message "Skipped: an earlier run of this workflow was still running...", runs no node and is not counted against the monthly execution limit. Use it for a workflow that must not do the same work twice, such as a Schedule Trigger that sends emails from a sheet and may still be busy when the next schedule fires, or a second click on Execute. Details: only runs in the state **Running** count (a run paused by a Wait node does not), and only those that started in the last 24 hours, so a run left behind by a crash cannot block the workflow for good. When two runs start at the same moment the earlier one goes on, never both stop. A workflow called by another one (Execute Workflow, an AI Agent tool) is never skipped, because its caller is waiting for the answer. Duplicate copies the setting; export does not include it.
 
 ## Credential encryption and key rotation
 

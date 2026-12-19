@@ -442,6 +442,9 @@ model Workflow {
   aiBudgetCents Int?
   // IANA time zone its schedules run in ("Asia/Karachi"). Null: UTC
   timezone    String?
+  // "Skip a run while one is still running": a run that starts while an
+  // earlier run of this workflow is running ends at once, as failed
+  skipOverlappingRuns Boolean @default(false)
   // Folder on the Workflows page. Null: not in a folder
   folderId    String?
   folder      WorkflowFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
