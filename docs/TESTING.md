@@ -2807,6 +2807,17 @@ Build or run with `NEXT_PUBLIC_GTM_ID=GTM-57ZBN8X4` (it is read at build time: r
 | 4 | Open it on a phone width | the badges wrap, nothing scrolls sideways |
 | 5 | Self-hosted image | no "Featured on" row |
 
+## T70. Rename a workflow
+
+| # | Do | Expect |
+|---|----|--------|
+| 1 | Workflows → a workflow's menu → Rename... | a dialog with the current name selected; the workflow does not open |
+| 2 | Type a new name, press Enter | the dialog closes, the list shows the new name |
+| 3 | Clear the name, or type only spaces | Save is disabled |
+| 4 | Editor → Workflow settings → Rename... | the same dialog; the name at the top of the editor changes |
+| 5 | Add a node without saving, then rename | the node is still on the canvas and "Unsaved changes" still shows |
+| 6 | Click the name at the top of the editor, clear it, press Enter | the old name stays |
+
 # When something fails
 
 Note the node, the exact values you entered, and the error text from the

@@ -11,9 +11,10 @@ import { useUpgradeModal } from "@/hooks/use-upgrade-modal"
 import { useRouter } from "next/navigation"
 import { useWorkflowsParams } from "../hooks/use-workflows-params"
 import { useEntitySearch } from "../../../hooks/use-entity-search"
-import { CopyIcon, WorkflowIcon } from "lucide-react"
+import { CopyIcon, PencilIcon, WorkflowIcon } from "lucide-react"
 import { BuildWithAiButton } from "@/features/ai-builder/components/build-with-ai-button"
 import { ImportWorkflowButton } from "./import-workflow-button"
+import { WorkflowRenameDialog } from "./workflow-rename-dialog"
 import { WorkflowOrganizeBadges, WorkflowOrganizeMenuItems, WorkflowTagsDialog, WorkflowsFilterBar } from "./workflow-organize"
 
 type Workflow = {
@@ -175,6 +176,7 @@ export const WorkflowItem = ({
     const duplicateWorkflow = useDuplicateWorkflow()
     const { handleError, modal } = useUpgradeModal()
     const [tagsOpen, setTagsOpen] = React.useState(false)
+    const [renameOpen, setRenameOpen] = React.useState(false)
     const handleRemove = () => {
         removeWorkflow.mutate({ id: data.id })
     }
@@ -207,6 +209,10 @@ export const WorkflowItem = ({
             }
             menuItems={
                 <>
+                <DropdownMenuItem onSelect={() => setRenameOpen(true)}>
+                    <PencilIcon className="size-4" />
+                    Rename...
+                </DropdownMenuItem>
                 <WorkflowOrganizeMenuItems
                     workflowId={data.id}
                     folderId={data.folderId ?? null}
@@ -229,6 +235,12 @@ export const WorkflowItem = ({
             isRemoving={removeWorkflow.isPending}
         />
         {/* Outside the row's link, so clicks in the dialog do not open the workflow */}
+        <WorkflowRenameDialog
+            workflowId={data.id}
+            name={data.name}
+            open={renameOpen}
+            onOpenChange={setRenameOpen}
+        />
         <WorkflowTagsDialog
             workflowId={data.id}
             tags={data.tags ?? []}

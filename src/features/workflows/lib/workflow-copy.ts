@@ -3,8 +3,9 @@
 // with the same owner. Pure, so it can be tested without a database.
 
 import { instantiateTemplate } from "@/features/templates/lib/template-data";
+import { MAX_WORKFLOW_NAME } from "./workflow-name";
 
-export const MAX_WORKFLOW_NAME = 200;
+export { MAX_WORKFLOW_NAME };
 
 /** "Orders" -> "Orders (copy)", "Orders (copy)" -> "Orders (copy 2)" */
 export const copyName = (name: string): string => {

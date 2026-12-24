@@ -37,6 +37,7 @@ import {
     WorkflowImportError,
 } from "../lib/workflow-json";
 import { buildWorkflowCopy } from "../lib/workflow-copy";
+import { workflowNameSchema } from "../lib/workflow-name";
 import { workflowListFilter } from "../lib/workflow-organize";
 
 import { isValidTimeZone } from "@/lib/time-zones";
@@ -529,7 +530,7 @@ export const workflowsRouter = createTRPCRouter({
 
     // UPDATE WORKFLOW NAME
     updateName: builderProcedure
-        .input(z.object({ id: z.string(), name: z.string().min(1) }))
+        .input(z.object({ id: z.string(), name: workflowNameSchema }))
         .mutation(async ({ ctx, input }) => {
             await getOwnedWorkflow(input.id, ctx.workspace.ownerId);
 
