@@ -155,6 +155,7 @@ const CHAPTERS = (nodeCount: number): GuideChapter[] => [
         id: "workflow-settings",
         title: "Workflow settings (the gear button)",
         points: [
+          "**Rename:** changes the workflow's name. It is also in the workflow's menu on the Workflows page, or click the name at the top of the editor.",
           "**Time zone:** schedules read their time on this clock. `0 9 * * *` in Asia/Karachi runs at 9:00 Pakistan time. No zone means UTC.",
           "**Don't save node input/output:** for workflows that handle private data. Runs then keep only their status and errors, and cannot be retried.",
           "**Monthly AI budget:** stops this workflow's AI nodes once the month's AI spend reaches it.",

@@ -17420,6 +17420,14 @@ pour()</code></pre>
     assert.match(readFileSync("src/features/templates/server/routers.ts", "utf8"), /markOnboarding\(ctx\.auth\.user\.id, \{ usedTemplate: true \}\)\.catch/);
   });
 
+  await test("rename workflow: the name is trimmed, never empty, at most 200 characters", async () => {
+    const { MAX_WORKFLOW_NAME, workflowNameSchema } = await import("@/features/workflows/lib/workflow-name");
+    assert.equal(workflowNameSchema.parse("  New orders  "), "New orders");
+    assert.equal(workflowNameSchema.safeParse("   ").success, false);
+    assert.equal(workflowNameSchema.safeParse("x".repeat(MAX_WORKFLOW_NAME)).success, true);
+    assert.equal(workflowNameSchema.safeParse("x".repeat(MAX_WORKFLOW_NAME + 1)).success, false);
+  });
+
   await test("duplicate workflow: new ids, same settings, connections follow", async () => {
     const { buildWorkflowCopy, copyName, MAX_WORKFLOW_NAME } = await import("@/features/workflows/lib/workflow-copy");
     assert.equal(copyName("Orders"), "Orders (copy)");

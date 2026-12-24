@@ -15,6 +15,8 @@ import { toast } from 'sonner'
 import { useEffect, useRef, useState } from 'react'
 import { useHasUnsavedChanges, useSaveCanvas } from '../hooks/use-unsaved-changes'
 import { VersionHistory } from '@/features/workflows/components/version-history'
+import { WorkflowRenameDialog } from '@/features/workflows/components/workflow-rename-dialog'
+import { MAX_WORKFLOW_NAME } from '@/features/workflows/lib/workflow-name'
 import { WorkflowTimezoneDialog } from '@/features/workflows/components/workflow-timezone-dialog'
 import { EditorHelpButton } from '@/features/support/components/editor-help-button'
 
@@ -53,6 +55,7 @@ export const EditorSettingsMenu = ({ workflowId }: { workflowId: string }) => {
     const unsaved = useHasUnsavedChanges()
     const [budgetOpen, setBudgetOpen] = useState(false)
     const [timezoneOpen, setTimezoneOpen] = useState(false)
+    const [renameOpen, setRenameOpen] = useState(false)
 
     return (
         <>
@@ -60,6 +63,12 @@ export const EditorSettingsMenu = ({ workflowId }: { workflowId: string }) => {
             workflowId={workflowId}
             open={budgetOpen}
             onOpenChange={setBudgetOpen}
+        />
+        <WorkflowRenameDialog
+            workflowId={workflowId}
+            name={workflow.name}
+            open={renameOpen}
+            onOpenChange={setRenameOpen}
         />
         <WorkflowTimezoneDialog
             workflowId={workflowId}
@@ -75,6 +84,15 @@ export const EditorSettingsMenu = ({ workflowId }: { workflowId: string }) => {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className='w-80'>
                 <DropdownMenuLabel>Workflow settings</DropdownMenuLabel>
+                <DropdownMenuItem
+                    onSelect={() => setRenameOpen(true)}
+                    className='items-start pl-8'
+                >
+                    <div className='min-w-0 space-y-1'>
+                        <div>Rename...</div>
+                        <p className='truncate text-xs text-muted-foreground'>{workflow.name}</p>
+                    </div>
+                </DropdownMenuItem>
                 <DropdownMenuCheckboxItem
                     checked={!workflow.saveExecutionData}
                     disabled={setSaveExecutionData.isPending}
@@ -208,7 +226,10 @@ export const EditorNameInput = ({ workflowId }: { workflowId: string }) => {
 
 
     const handleSave = async () => {
-        if (name === workflow.name) {
+        const newName = name.trim()
+        // An emptied field keeps the old name
+        if (!newName || newName === workflow.name) {
+            setName(workflow.name)
             setIsEditing(false)
             return
         }
@@ -216,7 +237,7 @@ export const EditorNameInput = ({ workflowId }: { workflowId: string }) => {
         try {
             await updateWorkflow.mutateAsync({
                 id: workflowId,
-                name,
+                name: newName,
             })
         } catch {
             setName(workflow.name)
@@ -240,6 +261,7 @@ export const EditorNameInput = ({ workflowId }: { workflowId: string }) => {
                 disabled={updateWorkflow.isPending}
                 ref={inputRef}
                 value={name}
+                maxLength={MAX_WORKFLOW_NAME}
                 onChange={(e) => setName(e.target.value)}
                 onBlur={handleSave}
                 onKeyDown={handleKeyDown}
