@@ -60,7 +60,7 @@ export const SlackNode = memo((props: NodeProps<SlackNodeType>) => {
                 name="Slack"
                 description={description}
                 onSettings={handleOpenSettings}
-                onDoubleClick={() => { handleOpenSettings }}
+                onDoubleClick={handleOpenSettings}
             />
         </>
     )
