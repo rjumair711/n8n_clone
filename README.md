@@ -503,6 +503,8 @@ Switch on **Make chat public** in the Chat Trigger's settings, save and activate
 | Qwen | Alibaba Cloud's Qwen models (default `qwen-plus`), international or China region |
 | Chat Model | Any OpenAI-compatible API, with a preset per provider (below) or a custom base URL |
 
+A model node can run as a step, or be connected to a model port (an AI Agent's Chat Model port, the Model port of a Text Classifier and others, or a Model Router). Connected, it needs only its credential: the canvas shows the model's name under it, and its settings have no System Prompt or User Prompt, because the connected node provides the prompt. Prompts written earlier are kept and come back when the node is a step again.
+
 ### Chat Model provider presets
 
 The Chat Model node's **Provider** dropdown fills in the provider's base URL and suggests its models. The list lives in `src/features/executions/lib/chat-model-providers.ts`.

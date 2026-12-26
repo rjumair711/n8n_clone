@@ -20,7 +20,7 @@ the instruction "build this workflow in the editor".
 ```bash
 npx prisma migrate deploy
 npm run dev:all
-npx tsx --conditions=react-server src/inngest/__test__/testCoreNodes.ts   # expect "366 checks passed"
+npx tsx --conditions=react-server src/inngest/__test__/testCoreNodes.ts   # expect "369 checks passed"
 ```
 
 Make a second account with a different email. Several checks need it.
@@ -2846,6 +2846,17 @@ Build or run with `NEXT_PUBLIC_GTM_ID=GTM-57ZBN8X4` (it is read at build time: r
 | 7 | With Dark chosen, open `/`, `/pricing`, `/login`, a hosted form and a site with the chat widget | they look as they did before |
 | 8 | From `/` go to the app and back by links | each side has its own look at once |
 | 9 | On a phone, open a workflow | the logs are closed and the whole workflow shows; the orange handle opens them |
+
+## T73. Model nodes connected to a model port
+
+| # | Do | Expect |
+|---|----|--------|
+| 1 | Connect a Gemini node to an AI Agent's Chat Model port, pick a credential, save | the model's name is under the node (`gemini-2.5-flash` when Model is empty), not "Not Configured" |
+| 2 | Open its settings | no System Prompt or User Prompt; "The connected node provides the prompt." |
+| 3 | The same with OpenAI, Anthropic, DeepSeek, Kimi, Qwen and Chat Model | the same |
+| 4 | Delete the connection | the prompts are back in the settings; Gemini, OpenAI and Anthropic say "Not Configured" until there is a User Prompt |
+| 5 | Write a User Prompt, connect the node to the agent again, save its settings, then disconnect | the User Prompt is still there |
+| 6 | Connect the node to the agent and also to a normal step | it runs as a step too, so its prompts are shown |
 
 # When something fails
 

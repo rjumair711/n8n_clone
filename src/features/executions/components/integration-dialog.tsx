@@ -43,6 +43,8 @@ import { useParams } from "next/navigation";
 import { ChatModelField, type ChatModelNodeType } from "./chat-model-field";
 import { FallbackModelsField, cleanFallbackModels } from "./fallback-models-field";
 import { FormFieldsField } from "./form-fields-field";
+import { ConnectedPromptNote } from "./connected-prompt-note";
+import { PROMPT_FIELDS } from "../lib/model-connection";
 import { cleanFormFields, parseFormFields } from "@/lib/form-fields";
 import {
   INCLUDED_CREDENTIAL_ID,
@@ -162,6 +164,8 @@ interface Props {
   defaultValues?: Partial<IntegrationFormValues>;
   // The node the dialog belongs to
   nodeId?: string;
+  // Another node's model: that node brings the prompts
+  connected?: boolean;
 }
 
 const VARIABLE_NAME_PATTERN = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
@@ -290,6 +294,7 @@ export const IntegrationDialog = ({
   onSubmit,
   defaultValues = {},
   nodeId,
+  connected = false,
 }: Props) => {
   const form = useForm<IntegrationFormValues>({
     defaultValues: getValues(config, defaultValues),
@@ -343,6 +348,7 @@ export const IntegrationDialog = ({
 
   const visibleFields = config.fields.filter(
     (field) =>
+      !(connected && PROMPT_FIELDS.includes(field.name)) &&
       (!field.operations || field.operations.includes(operation)) &&
       (!field.showWhen || field.showWhen(watchedValues))
   );
@@ -733,6 +739,7 @@ export const IntegrationDialog = ({
               />
             ))}
 
+            {connected ? <ConnectedPromptNote /> : (
             <p className="text-sm text-muted-foreground">
               {config.hint ?? (
                 <>
@@ -742,6 +749,7 @@ export const IntegrationDialog = ({
                 </>
               )}
             </p>
+            )}
 
             <DialogFooter className="mt-4">
               <Button type="submit">Save Configuration</Button>

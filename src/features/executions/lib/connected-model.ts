@@ -15,6 +15,7 @@ import {
   type ChatModelData,
 } from "../components/chat-model/model";
 import { withDedicatedProvider } from "./chat-model-providers";
+import { DEFAULT_MODELS, MODEL_NODE_PROVIDERS, type ModelProvider } from "./model-connection";
 import { isIncludedCredential } from "@/config/ai-credits";
 import { loadIncludedKeys } from "@/lib/ai-credits";
 import {
@@ -30,20 +31,7 @@ import {
   type ModelCandidate,
 } from "./model-fallback";
 
-// "COMPATIBLE" is the Chat Model node (OpenRouter, Groq, Ollama and so on)
-// and the DeepSeek, Kimi and Qwen nodes built on it
-export type ModelProvider = "OPENAI" | "ANTHROPIC" | "GEMINI" | "COMPATIBLE";
-
-// Node types that can be plugged into a Chat Model port
-export const MODEL_NODE_PROVIDERS: Record<string, ModelProvider> = {
-  OPENAI: "OPENAI",
-  ANTHROPIC: "ANTHROPIC",
-  GEMINI: "GEMINI",
-  CHAT_MODEL: "COMPATIBLE",
-  DEEPSEEK: "COMPATIBLE",
-  KIMI: "COMPATIBLE",
-  QWEN: "COMPATIBLE",
-};
+export { DEFAULT_MODELS, MODEL_NODE_PROVIDERS, type ModelProvider };
 
 // Plugged into an AI Agent's Chat Model port in place of a model node
 export const MODEL_ROUTER_TYPE = "MODEL_ROUTER";
@@ -66,15 +54,6 @@ export const getModelNodeData = (
         (modelNode.data ?? {}) as Record<string, any>
       )
     : {};
-
-// Same defaults the standalone model nodes use
-export const DEFAULT_MODELS: Record<ModelProvider, string> = {
-  OPENAI: "gpt-4o-mini",
-  ANTHROPIC: "claude-sonnet-5-5",
-  GEMINI: "gemini-2.5-flash",
-  // The Chat Model node always names its model
-  COMPATIBLE: "",
-};
 
 // The provider a model's calls are recorded and priced under: "openai",
 // "anthropic", "gemini", a Chat Model preset or "custom"

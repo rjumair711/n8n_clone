@@ -2,6 +2,7 @@
 
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import z from "zod";
+import { ConnectedPromptNote } from "../connected-prompt-note";
 import { useForm } from "react-hook-form"
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -36,13 +37,16 @@ interface Props {
     onOpenChange: (open: boolean) => void;
     onSubmit?: (values: z.infer<typeof formSchema>) => void;
     defaultValues?: Partial<GeminiFormValues>
+    // Another node's model: that node brings the prompts
+    connected?: boolean;
 }
 
 export const GeminiDialog = ({
     open,
     onOpenChange,
     onSubmit,
-    defaultValues = {}
+    defaultValues = {},
+    connected = false,
 }: Props) => {
 
     const {
@@ -177,6 +181,10 @@ export const GeminiDialog = ({
                                 </FormItem>
                             )}
                         />
+                        {connected ? (
+                            <ConnectedPromptNote />
+                        ) : (
+                        <>
                         <FormField
                             control={form.control}
                             name="systemPrompt"
@@ -221,6 +229,8 @@ export const GeminiDialog = ({
                                 </FormItem>
                             )}
                         />
+                        </>
+                        )}
                         <DialogFooter className="mt-4">
                             <Button type="submit">Save</Button>
                         </DialogFooter>

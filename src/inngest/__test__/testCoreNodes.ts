@@ -18495,6 +18495,8 @@ pour()</code></pre>
   await editorCanvasChecks(test);
   const { themeChecks } = await import("./themeChecks");
   await themeChecks(test);
+  const { modelNodeChecks } = await import("./modelNodeChecks");
+  await modelNodeChecks(test);
 
   console.log(`\n${passed} checks passed`);
 };

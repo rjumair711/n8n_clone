@@ -5,6 +5,8 @@ import { BaseExecutionNode } from "@/features/executions/components/base-executi
 import { memo, useState } from "react";
 import { BaseTriggerNode } from "@/features/triggers/components/base-trigger-node";
 import { useNodeStatus } from "../hooks/use-node-status";
+import { useConnectedModel } from "../hooks/use-connected-model";
+import { withDedicatedProvider } from "../lib/chat-model-providers";
 import {
   IntegrationDialog,
   type IntegrationConfig,
@@ -46,6 +48,7 @@ export const createIntegrationNode = (
     };
 
     const nodeData = props.data || {};
+    const connected = useConnectedModel(props.id, props.type);
 
     const operationLabel = config.operations?.find(
       (option) => option.value === nodeData.operation
@@ -58,7 +61,8 @@ export const createIntegrationNode = (
     const description =
       credentialType && !config.credentialOptional && !nodeData.credentialId
         ? "Not Configured"
-        : describe?.(nodeData) ||
+        : // Connected as a model: the model's name, also when it is the default
+          describe?.(connected ? withDedicatedProvider(props.type, nodeData) : nodeData) ||
           operationLabel ||
           config.summary ||
           "Configured";
@@ -72,6 +76,7 @@ export const createIntegrationNode = (
           onSubmit={handleSubmit}
           defaultValues={nodeData}
           nodeId={props.id}
+          connected={connected}
         />
         {config.trigger ? (
           <BaseTriggerNode

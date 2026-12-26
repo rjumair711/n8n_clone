@@ -374,6 +374,7 @@ const CHAPTERS = (nodeCount: number): GuideChapter[] => [
         title: "Choosing a model",
         body: [
           "Model nodes: **OpenAI**, **Anthropic**, **Gemini**, **DeepSeek**, **Kimi**, **Qwen**, and **Chat Model** for any OpenAI-compatible provider (OpenRouter, Groq, Mistral, Together, Zhipu GLM, MiniMax, SiliconFlow, Ollama and more, or your own base URL). Add the provider's API key under Credentials, pick it on the node, and use **Load models** to see what the key can use.",
+          "Connected to an agent's **Chat Model** port, a model node needs only its credential, and shows its model's name on the canvas. It has no prompt fields there: the connected node provides the prompt.",
           "Models marked **Free** cost nothing at the provider (with rate limits). Models marked **Data processed in China** send your data to servers in mainland China.",
         ],
         links: [{ label: "Credentials", href: "/credentials" }],
