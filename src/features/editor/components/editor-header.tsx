@@ -29,7 +29,7 @@ export const EditorSaveButton = ({ workflowId }: { workflowId: string }) => {
     return (
         <div className="flex shrink-0 items-center gap-2">
             {unsaved && (
-                <span role="status" className="hidden whitespace-nowrap text-xs text-amber-600 lg:inline">
+                <span role="status" className="hidden whitespace-nowrap text-xs text-warning lg:inline">
                     Unsaved changes
                 </span>
             )}
@@ -37,7 +37,7 @@ export const EditorSaveButton = ({ workflowId }: { workflowId: string }) => {
                 <SaveIcon className='size-4' />
                 <span className="hidden sm:inline">Save</span>
                 {unsaved && (
-                    <span aria-hidden className="absolute -right-1 -top-1 size-2.5 rounded-full bg-amber-500 ring-2 ring-background" />
+                    <span aria-hidden className="absolute -right-1 -top-1 size-2.5 rounded-full bg-warning ring-2 ring-background" />
                 )}
             </Button>
         </div>

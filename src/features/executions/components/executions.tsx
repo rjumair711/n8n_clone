@@ -145,13 +145,13 @@ export const ExecutionEmpty = () => {
 const getStatusIcon = (status: ExecutionStatus) => {
     switch (status) {
         case ExecutionStatus.SUCCESS:
-            return <CheckCircle2Icon className="size-5 text-green-600" />
+            return <CheckCircle2Icon className="size-5 text-success" />
         case ExecutionStatus.FAILED:
-            return <XCircleIcon className="size-5 text-green-600" />
+            return <XCircleIcon className="size-5 text-destructive" />
         case ExecutionStatus.RUNNING:
-            return <Loader2Icon className="size-5 text-green-600" />
+            return <Loader2Icon className="size-5 text-info" />
         case ExecutionStatus.WAITING:
-            return <HourglassIcon className="size-5 text-amber-600" />
+            return <HourglassIcon className="size-5 text-warning" />
         default:
             return <ClockIcon className="size-5 text-muted-foreground" />
     }

@@ -57,7 +57,7 @@ export const PlanBadge = ({
     locked ? (
         <Badge
             variant="outline"
-            className="gap-1 border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+            className="gap-1 border-warning/40 bg-warning/10 text-warning"
             title={upgrade ? "Not part of the free trial" : "Needs a self-hosted or managed RXJ server"}
         >
             <LockIcon className="size-3" aria-label="Locked" />
@@ -249,7 +249,7 @@ export const TemplateDetailsSheet = ({
 
                         <div className="flex-1 space-y-6 overflow-y-auto p-4">
                             {template.locked && (
-                                <p className="rounded-md border border-amber-500/40 bg-amber-500/5 p-3 text-sm">
+                                <p className="rounded-md border border-warning/40 bg-warning/5 p-3 text-sm">
                                     {isUpgradeLock(template)
                                         ? TRIAL_TEMPLATE_MESSAGE
                                         : "This template uses a node that only runs on a self-hosted or managed RXJ server, such as SSH."}

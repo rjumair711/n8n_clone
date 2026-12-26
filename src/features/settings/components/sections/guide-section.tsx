@@ -52,7 +52,7 @@ const Topic = ({ topic }: { topic: GuideTopic }) => (
             </ol>
         )}
         {topic.points && (
-            <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted-foreground marker:text-foreground/40">
+            <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted-foreground marker:text-muted-foreground">
                 {topic.points.map((point, index) => (
                     <li key={index} className="pl-1">
                         <Inline text={point} />
@@ -62,7 +62,7 @@ const Topic = ({ topic }: { topic: GuideTopic }) => (
         )}
         {topic.tip && (
             <p className="flex gap-2 rounded-md bg-muted/60 px-3 py-2 text-sm leading-relaxed text-muted-foreground">
-                <LightbulbIcon className="mt-0.5 size-4 shrink-0 text-amber-500" aria-hidden />
+                <LightbulbIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
                 <span>
                     <Inline text={topic.tip} />
                 </span>
@@ -187,7 +187,7 @@ export const GuideSection = ({ chapters }: { chapters: GuideChapter[] }) => {
                                     }}
                                     className="flex gap-2 rounded px-1 py-1 text-muted-foreground transition-colors hover:text-foreground"
                                 >
-                                    <span className="w-5 shrink-0 tabular-nums text-foreground/40">{index + 1}</span>
+                                    <span className="w-5 shrink-0 tabular-nums text-muted-foreground">{index + 1}</span>
                                     {chapter.title}
                                 </a>
                             </li>

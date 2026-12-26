@@ -25,13 +25,13 @@ export function BaseNode({ className, status, ...props }: BaseNodeProps) {
     >
       {props.children}
       {status === "error" && (
-        <XCircleIcon className="absolute stroke-3 right-0.5 size-2 text-red-700 bottom-0.5" />
+        <XCircleIcon className="absolute stroke-3 right-0.5 size-2 text-destructive bottom-0.5" />
       )}
       {status === "success" && (
-        <CheckCircle2Icon className="absolute stroke-3 right-0.5 size-2 text-green-700 bottom-0.5" />
+        <CheckCircle2Icon className="absolute stroke-3 right-0.5 size-2 text-success bottom-0.5" />
       )}
       {status === "loading" && (
-        <CheckCircle2Icon className="absolute stroke-3 animate-spin -right-0.5 size-2 text-blue-700 -bottom-0.5" />
+        <CheckCircle2Icon className="absolute stroke-3 animate-spin -right-0.5 size-2 text-info -bottom-0.5" />
       )}
     </div>
   );

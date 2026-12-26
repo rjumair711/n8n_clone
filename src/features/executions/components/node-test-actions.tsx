@@ -66,7 +66,7 @@ export const PinnedBadge = ({ nodeId }: { nodeId: string }) => {
     return pinned ? (
         <span
             title="Pinned data: this node is not run in test runs"
-            className="pointer-events-none absolute -right-1.5 -top-1.5 z-10 flex size-4 items-center justify-center rounded-full bg-violet-600 text-white shadow-sm"
+            className="pointer-events-none absolute -right-1.5 -top-1.5 z-10 flex size-4 items-center justify-center rounded-full bg-pinned text-background shadow-sm"
         >
             <PinIcon className="size-2.5" />
         </span>
@@ -142,7 +142,7 @@ export function NodeTestActions({
                     variant="ghost"
                     title="Test data: pin the output, run this node"
                     aria-label="Test data: pin the output, run this node"
-                    className={pin ? "text-violet-600" : undefined}
+                    className={pin ? "text-pinned" : undefined}
                 >
                     {pin ? <PinIcon className="size-4" /> : <FlaskConicalIcon className="size-4" />}
                 </Button>

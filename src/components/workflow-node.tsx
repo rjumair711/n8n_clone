@@ -1,6 +1,6 @@
 "use client"
 
-import { NodeToolbar, Position, useNodeId, useReactFlow } from "@xyflow/react"
+import { NodeToolbar, useNodeId, useReactFlow } from "@xyflow/react"
 import type { ReactNode } from "react"
 import { Button } from "./ui/button";
 import { BookOpenIcon, SettingsIcon, TrashIcon } from "lucide-react";
@@ -61,16 +61,15 @@ showToolbar = true,
             )}
             {children}
             {name && (
-                <NodeToolbar
-                    position={Position.Bottom}
-                    isVisible
-                    className="max-w-[200px] text-center"
-                >
+                // Part of the node, not a toolbar: it gets smaller with the
+                // canvas, so zoomed out labels do not cover each other. Tidy
+                // Up keeps this much room (LABEL_WIDTH in tidy-up.ts).
+                <div className="pointer-events-none absolute left-1/2 top-full w-[200px] -translate-x-1/2 pt-2.5 text-center">
                     <p className="font-medium">{name}</p>
                     {description && (
                         <p className="text-muted-foreground truncate text-sm">{description}</p>
                     )}
-                </NodeToolbar>
+                </div>
             )}
         </>
     )

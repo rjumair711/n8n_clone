@@ -20,13 +20,13 @@ import { guideTopicForError, guideTopicHref } from "@/features/settings/lib/guid
 const getStatusIcon = (status: ExecutionStatus) => {
     switch (status) {
         case ExecutionStatus.SUCCESS:
-            return <CheckCircle2Icon className="size-5 text-green-600" />
+            return <CheckCircle2Icon className="size-5 text-success" />
         case ExecutionStatus.FAILED:
-            return <XCircleIcon className="size-5 text-red-600" />
+            return <XCircleIcon className="size-5 text-destructive" />
         case ExecutionStatus.RUNNING:
-            return <Loader2Icon className="size-5 text-blue-600" />
+            return <Loader2Icon className="size-5 text-info" />
         case ExecutionStatus.WAITING:
-            return <HourglassIcon className="size-5 text-amber-600" />
+            return <HourglassIcon className="size-5 text-warning" />
         default:
             return <ClockIcon className="size-5 text-muted-foreground" />
     }
@@ -165,7 +165,7 @@ export const ExecutionView = ({
                     </div>
                 </div>
                 {isWaiting && (
-                    <div className="mt-6 p-4 rounded-md space-y-3 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                    <div className="mt-6 p-4 rounded-md space-y-3 bg-warning/10 text-warning">
                         <p className="text-sm font-medium">
                             {execution.waitingFor === "webhook"
                                 ? "Paused at a Wait node until its resume URL is called"
@@ -222,17 +222,17 @@ export const ExecutionView = ({
                     </div>
                 )}
                 {execution.error && (
-                    <div className="mt-6 p-4 bg-red-50 rounded-md space-y-3">
+                    <div className="mt-6 p-4 bg-destructive/10 rounded-md space-y-3">
                         <div>
-                            <p className="text-sm mb-2 font-medium text-red-900">
+                            <p className="text-sm mb-2 font-medium text-destructive">
                                 Error
                             </p>
-                            <p className="text-sm text-red-800 font-mono">
+                            <p className="text-sm text-destructive font-mono">
                                 {execution.error}
                             </p>
                             <Link
                                 href={guideTopicHref(guideTopicForError(execution.error))}
-                                className="mt-2 inline-block text-sm font-medium text-red-900 underline underline-offset-4"
+                                className="mt-2 inline-block text-sm font-medium text-destructive underline underline-offset-4"
                             >
                                 How to fix this (Platform guide)
                             </Link>
@@ -246,7 +246,7 @@ export const ExecutionView = ({
                                     <Button
                                         variant="ghost"
                                         size="sm"
-                                        className="text-red-900 hover:bg-red-100"
+                                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                     >
                                         {showStackTrace
                                             ? "Hide stack trace"
@@ -255,8 +255,8 @@ export const ExecutionView = ({
                                     </Button>
                                 </CollapsibleTrigger>
                                 <CollapsibleContent>
-                                    <pre className="text-sm font-mono text-red-800
-                                    overflow-auto mt-2 p-2 rounded bg-red-100">
+                                    <pre className="text-sm font-mono text-destructive
+                                    overflow-auto mt-2 p-2 rounded border border-destructive/30">
                                         {execution.errorStack}
                                     </pre>
                                 </CollapsibleContent>

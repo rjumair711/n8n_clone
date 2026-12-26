@@ -18,6 +18,7 @@ import {
     Controls,
     MiniMap,
     Panel,
+    type ReactFlowInstance,
 } from "@xyflow/react";
 
 import { nodeComponents } from "@/config/node-components";
@@ -39,9 +40,13 @@ import { useExecutionSubscription } from "@/features/executions/hooks/use-execut
 import { EditorBuildWithAi } from "@/features/ai-builder/components/editor-build-with-ai";
 import { usePinNode } from "@/features/executions/components/node-test-actions";
 import { Button } from "@/components/ui/button";
-import { Redo2Icon, StickyNoteIcon, Undo2Icon } from "lucide-react";
+import { NetworkIcon, Redo2Icon, StickyNoteIcon, Undo2Icon } from "lucide-react";
 import { createId } from "@paralleldrive/cuid2";
 import { newStickyNote, STICKY_DEFAULT_SIZE } from "../lib/sticky-notes";
+import { CANVAS_MIN_ZOOM } from "../lib/canvas-shortcuts";
+import { tidyUp } from "../lib/tidy-up";
+import { isTypingTarget, useSpaceHeld, useViewShortcuts } from "../hooks/use-canvas-keys";
+import { cn } from "@/lib/utils";
 import {
     emptyHistory,
     historyShortcut,
@@ -58,6 +63,14 @@ import {
 // gets a new object
 const edgeTypes = {
     execution: ExecutionEdge,
+};
+
+// Dragging the empty canvas pans it, with the left or the middle button
+const PAN_BUTTONS = [0, 1];
+
+const ARIA_LABELS = {
+    "controls.fitView.ariaLabel": "Fit view (Shift+1)",
+    "controls.interactive.ariaLabel": "Lock or unlock the canvas",
 };
 
 // The same empty list on every render while no run is shown
@@ -231,19 +244,13 @@ export const Editor = ({ workflowId }: { workflowId: string }) => {
     // field or a dialog
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
-            const target = event.target as HTMLElement | null;
-            const typing =
-                !!target &&
-                (target.isContentEditable ||
-                    ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
-                    !!target.closest("[role=dialog]"));
             const action = historyShortcut({
                 key: event.key,
                 ctrlKey: event.ctrlKey,
                 metaKey: event.metaKey,
                 shiftKey: event.shiftKey,
                 altKey: event.altKey,
-                typing,
+                typing: isTypingTarget(event.target),
             });
             if (!action) return;
             event.preventDefault();
@@ -256,8 +263,7 @@ export const Editor = ({ workflowId }: { workflowId: string }) => {
     // =====================================
     // STICKY NOTES
     // =====================================
-    // Only what placing a note needs, so the editor's own node types fit
-    const flowRef = useRef<{ screenToFlowPosition: (point: { x: number; y: number }) => { x: number; y: number } } | null>(null);
+    const flowRef = useRef<ReactFlowInstance<Node, Edge> | null>(null);
     const addStickyNote = useCallback(() => {
         remember();
         // In the middle of what is on screen
@@ -280,6 +286,34 @@ export const Editor = ({ workflowId }: { workflowId: string }) => {
                 zIndex: -1,
             },
         ]);
+    }, [remember]);
+
+    // =====================================
+    // MOVING AROUND AND TIDY UP
+    // =====================================
+    const spaceHeld = useSpaceHeld();
+    // The lock in the controls: nodes cannot be moved, so not tidied either
+    const [locked, setLocked] = useState(false);
+
+    const showView = useCallback((view: "fit" | "selection") => {
+        const selected = nodesRef.current.filter((node) => node.selected);
+        if (view === "fit") {
+            flowRef.current?.fitView({ duration: 300 });
+        } else if (selected.length > 0) {
+            flowRef.current?.fitView({ nodes: selected, duration: 300, padding: 0.3 });
+        }
+    }, []);
+    useViewShortcuts(showView);
+
+    const tidy = useCallback(() => {
+        const tidied = tidyUp(nodesRef.current, edgesRef.current);
+        if (tidied !== nodesRef.current) {
+            // One undo step for all the nodes
+            remember();
+            setNodes(tidied);
+        }
+        // Once the canvas has the new positions
+        requestAnimationFrame(() => flowRef.current?.fitView({ duration: 300, maxZoom: 1 }));
     }, [remember]);
 
     // =====================================
@@ -365,7 +399,7 @@ export const Editor = ({ workflowId }: { workflowId: string }) => {
         return nodes.some((node) => node.type === NodeType.CHAT_TRIGGER);
     }, [nodes]);
 
-    const executionEdges = useMemo(
+    const executionEdges = useMemo<Edge[]>(
         () => edges.map((edge) => ({ ...edge, type: "execution" })),
         [edges]
     );
@@ -415,11 +449,18 @@ export const Editor = ({ workflowId }: { workflowId: string }) => {
                     fitView
                     snapGrid={[10, 10]}
                     snapToGrid
-                    panOnDrag={false}
-                    selectionOnDrag
+                    // Shift + drag selects, Space pans (React Flow's own keys);
+                    // over nodes too, see .canvas-panning in globals.css
+                    panOnDrag={PAN_BUTTONS}
+                    className={cn(spaceHeld && "canvas-panning")}
+                    minZoom={CANVAS_MIN_ZOOM}
+                    ariaLabelConfig={ARIA_LABELS}
                 >
                     <Background />
-                    <Controls className="rounded-xl border bg-background shadow-md" />
+                    <Controls
+                        className="rounded-xl border bg-background shadow-md"
+                        onInteractiveChange={(interactive) => setLocked(!interactive)}
+                    />
                     <MiniMap pannable zoomable className="rounded-xl border bg-background shadow-md" />
 
                     <Panel position="top-left">
@@ -455,6 +496,17 @@ export const Editor = ({ workflowId }: { workflowId: string }) => {
                                 onClick={addStickyNote}
                             >
                                 <StickyNoteIcon className="size-4" />
+                            </Button>
+                            <Button
+                                size="icon"
+                                variant="ghost"
+                                className="size-8"
+                                title="Tidy up: arrange the nodes from left to right"
+                                aria-label="Tidy up"
+                                disabled={locked || nodes.length === 0}
+                                onClick={tidy}
+                            >
+                                <NetworkIcon className="size-4 -rotate-90" />
                             </Button>
                         </div>
                     </Panel>

@@ -19,11 +19,11 @@ export const STICKY_MIN_SIZE = { width: 140, height: 80 };
 export const STICKY_MAX_SIZE = { width: 1600, height: 1200 };
 
 export const STICKY_COLORS = [
-  { value: "yellow", label: "Yellow", className: "bg-yellow-100 border-yellow-300 text-yellow-950 dark:bg-yellow-900/60 dark:border-yellow-700 dark:text-yellow-50", swatch: "bg-yellow-300" },
-  { value: "blue", label: "Blue", className: "bg-sky-100 border-sky-300 text-sky-950 dark:bg-sky-900/60 dark:border-sky-700 dark:text-sky-50", swatch: "bg-sky-300" },
-  { value: "green", label: "Green", className: "bg-emerald-100 border-emerald-300 text-emerald-950 dark:bg-emerald-900/60 dark:border-emerald-700 dark:text-emerald-50", swatch: "bg-emerald-300" },
-  { value: "pink", label: "Pink", className: "bg-pink-100 border-pink-300 text-pink-950 dark:bg-pink-900/60 dark:border-pink-700 dark:text-pink-50", swatch: "bg-pink-300" },
-  { value: "gray", label: "Gray", className: "bg-muted border-border text-foreground", swatch: "bg-gray-300" },
+  { value: "yellow", label: "Yellow", className: "bg-note-yellow border-note-foreground/20 text-note-foreground", swatch: "bg-note-yellow" },
+  { value: "blue", label: "Blue", className: "bg-note-blue border-note-foreground/20 text-note-foreground", swatch: "bg-note-blue" },
+  { value: "green", label: "Green", className: "bg-note-green border-note-foreground/20 text-note-foreground", swatch: "bg-note-green" },
+  { value: "pink", label: "Pink", className: "bg-note-pink border-note-foreground/20 text-note-foreground", swatch: "bg-note-pink" },
+  { value: "gray", label: "Gray", className: "bg-muted border-border text-foreground", swatch: "bg-muted" },
 ] as const;
 
 export const stickyColor = (value: string | undefined) =>

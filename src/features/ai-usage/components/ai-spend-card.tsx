@@ -79,7 +79,7 @@ export const AiSpendCard = ({ canEditBudget = true }: { canEditBudget?: boolean 
                             cached and {formatTokens(data.outputTokens)} output tokens
                         </p>
                         {data.unpricedCalls > 0 && (
-                            <p className="mt-1 text-xs text-amber-600 dark:text-amber-500">
+                            <p className="mt-1 text-xs text-warning">
                                 {formatTokens(data.unpricedCalls)} call
                                 {data.unpricedCalls === 1 ? " used a model" : "s used models"} with no
                                 price set, so {data.unpricedCalls === 1 ? "it is" : "they are"} not in

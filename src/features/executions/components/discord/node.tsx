@@ -63,7 +63,7 @@ export const DiscordNode = memo((props: NodeProps<DiscordNodeType>) => {
                 status={nodeStatus.status}
                 description={description}
                 onSettings={handleOpenSettings}
-                onDoubleClick={() => { handleOpenSettings }}
+                onDoubleClick={handleOpenSettings}
             />
         </>
     )

@@ -5,6 +5,8 @@ import { BaseExecutionNode } from "@/features/executions/components/base-executi
 import { memo, useState } from "react";
 import { GeminiDialog, GeminiFormValues } from "./dialog";
 import { useNodeStatus } from "../../hooks/use-node-status";
+import { useConnectedModel } from "../../hooks/use-connected-model";
+import { getModelName } from "../../lib/model-connection";
 
 type GeminiNodeData = {
     variableName?: string;
@@ -42,7 +44,10 @@ export const GeminiNode = memo((props: NodeProps<GeminiNodeType>) => {
 
     const nodeData = props.data;
     // Without a credential it cannot run, whatever else is filled in
-    const description = nodeData?.userPrompt && nodeData?.credentialId ? `gemini-2.5-flash: ${nodeData.userPrompt.slice(0, 50)}...` : "Not Configured";
+    const connected = useConnectedModel(props.id, props.type);
+    const stepDescription = nodeData?.userPrompt && nodeData?.credentialId ? `gemini-2.5-flash: ${nodeData.userPrompt.slice(0, 50)}...` : "Not Configured";
+    // As another node's model it needs no prompt of its own
+    const description = connected && nodeData?.credentialId ? getModelName(props.type, nodeData) : stepDescription;
 
 
 
@@ -53,6 +58,7 @@ export const GeminiNode = memo((props: NodeProps<GeminiNodeType>) => {
                 onOpenChange={setDialogOpen}
                 onSubmit={handleSubmit}
                 defaultValues={nodeData}
+                connected={connected}
             />
             <BaseExecutionNode
                 {...props}

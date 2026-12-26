@@ -20,7 +20,7 @@ the instruction "build this workflow in the editor".
 ```bash
 npx prisma migrate deploy
 npm run dev:all
-npx tsx --conditions=react-server src/inngest/__test__/testCoreNodes.ts   # expect "278 checks passed"
+npx tsx --conditions=react-server src/inngest/__test__/testCoreNodes.ts   # expect "369 checks passed"
 ```
 
 Make a second account with a different email. Several checks need it.
@@ -2817,6 +2817,46 @@ Build or run with `NEXT_PUBLIC_GTM_ID=GTM-57ZBN8X4` (it is read at build time: r
 | 4 | Editor → Workflow settings → Rename... | the same dialog; the name at the top of the editor changes |
 | 5 | Add a node without saving, then rename | the node is still on the canvas and "Unsaved changes" still shows |
 | 6 | Click the name at the top of the editor, clear it, press Enter | the old name stays |
+
+## T71. Move around a large workflow, and Tidy up
+
+| # | Do | Expect |
+|---|----|--------|
+| 1 | Drag the empty canvas with the left button | it pans; the cursor is a hand, closed while dragging |
+| 2 | Hold Space, or use the middle button, and drag from on top of a node | the canvas pans, the node stays |
+| 3 | Hold Shift and drag around two nodes, then drag one of them | both are selected and both move; one Ctrl+Z puts both back |
+| 4 | Scroll the wheel over a node; pinch on a trackpad | zooms at the pointer; out to 5% |
+| 5 | Drag and scroll on the minimap | the canvas moves and zooms |
+| 6 | Shift+1; then select a node and Shift+2 | the whole workflow; then the selected node |
+| 7 | Press Shift+1 while renaming the workflow, and with a node's settings open | "!" is typed; nothing moves behind the dialog |
+| 8 | Click the lock, try to drag a node, drag the canvas | the node stays, the canvas pans, Tidy up is disabled |
+| 9 | Unlock, move an agent's model and tools anywhere, press Tidy up | left to right, no overlaps, model, parser, memory and tools under the agent; "Unsaved changes" shows |
+| 10 | Ctrl+Z once | everything is back where it was and "Unsaved changes" is gone |
+
+## T72. Light and dark theme
+
+| # | Do | Expect |
+|---|----|--------|
+| 1 | In a new browser profile, sign in | the theme of the device (System) |
+| 2 | Change the device's theme while RXJ is open | RXJ follows at once |
+| 3 | Settings → Profile → Theme → Dark, then reload a few times | dark from the first moment, no light flash |
+| 4 | Account menu → Light | the page changes, the menu stays open; the Profile card shows Light |
+| 5 | In both themes open: Workflows, Templates, Chatbots, Executions and one failed run, Credentials, every Settings page, Billing, Admin | readable everywhere, no white boxes in dark |
+| 6 | In both themes open a workflow, run it, open a node's settings, the node list and View Output | canvas, nodes, connections, minimap, controls, sticky notes and logs follow the theme; the GitHub, OpenAI, Resend and Typeform logos can be seen |
+| 7 | With Dark chosen, open `/`, `/pricing`, `/login`, a hosted form and a site with the chat widget | they look as they did before |
+| 8 | From `/` go to the app and back by links | each side has its own look at once |
+| 9 | On a phone, open a workflow | the logs are closed and the whole workflow shows; the orange handle opens them |
+
+## T73. Model nodes connected to a model port
+
+| # | Do | Expect |
+|---|----|--------|
+| 1 | Connect a Gemini node to an AI Agent's Chat Model port, pick a credential, save | the model's name is under the node (`gemini-2.5-flash` when Model is empty), not "Not Configured" |
+| 2 | Open its settings | no System Prompt or User Prompt; "The connected node provides the prompt." |
+| 3 | The same with OpenAI, Anthropic, DeepSeek, Kimi, Qwen and Chat Model | the same |
+| 4 | Delete the connection | the prompts are back in the settings; Gemini, OpenAI and Anthropic say "Not Configured" until there is a User Prompt |
+| 5 | Write a User Prompt, connect the node to the agent again, save its settings, then disconnect | the User Prompt is still there |
+| 6 | Connect the node to the agent and also to a normal step | it runs as a step too, so its prompts are shown |
 
 # When something fails
 

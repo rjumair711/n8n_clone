@@ -18,7 +18,7 @@ export function PlaceholderNode({ children, onClick }: PlaceholderNodeProps) {
 
   return (
     <BaseNode
-      className="cursor-pointer bg-card w-auto border-dashed h-auto border-gray-400 p-2 hover:border-gray-500 hover:bg-gray-500 text-center text-gray-400 shadow-none"
+      className="cursor-pointer bg-card w-auto border-dashed h-auto border-muted-foreground p-2 hover:bg-accent text-center text-muted-foreground shadow-none"
       onClick={onClick}
     >
       {children}

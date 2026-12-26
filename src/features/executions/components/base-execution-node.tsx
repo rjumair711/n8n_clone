@@ -91,9 +91,9 @@ export const BaseExecutionNode = memo(
                         onDoubleClick={onDoubleClick}
                         className={cn(
                             "relative group transition-all duration-300",
-                            status === "loading" && "animate-pulse shadow-lg shadow-blue-500/20",
-                            status === "success" && "shadow-lg shadow-green-500/20",
-                            status === "error" && "shadow-lg shadow-red-500/20"
+                            status === "loading" && "animate-pulse shadow-lg shadow-info/20",
+                            status === "success" && "shadow-lg shadow-success/20",
+                            status === "error" && "shadow-lg shadow-destructive/20"
                         )}
                     >
                         <PinnedBadge nodeId={id} />

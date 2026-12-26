@@ -161,7 +161,7 @@ export const IncludedAiCard = () => {
                                             {entry.models.join(", ")}
                                         </p>
                                         {entry.unpricedModels.length > 0 && (
-                                            <p className="text-xs text-amber-600 dark:text-amber-500">
+                                            <p className="text-xs text-warning">
                                                 No price for {entry.unpricedModels.join(", ")} (provider{" "}
                                                 <span className="font-mono">{entry.provider}</span>): add{" "}
                                                 {entry.unpricedModels.length === 1 ? "it" : "them"} to the

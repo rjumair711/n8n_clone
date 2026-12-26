@@ -15,6 +15,7 @@ import {
     XCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -53,9 +54,9 @@ interface ExecutionSidebarProps {
 
 const STATUS_STYLES = {
     waiting: { icon: CircleDashed, border: "border-l-muted-foreground/40", text: "text-muted-foreground", label: "Waiting" },
-    loading: { icon: LoaderCircle, border: "border-l-blue-500", text: "text-blue-600 dark:text-blue-400", label: "Running" },
-    success: { icon: CheckCircle2, border: "border-l-green-500", text: "text-green-600 dark:text-green-400", label: "Success" },
-    error: { icon: XCircle, border: "border-l-red-500", text: "text-red-600 dark:text-red-400", label: "Error" },
+    loading: { icon: LoaderCircle, border: "border-l-info", text: "text-info", label: "Running" },
+    success: { icon: CheckCircle2, border: "border-l-success", text: "text-success", label: "Success" },
+    error: { icon: XCircle, border: "border-l-destructive", text: "text-destructive", label: "Error" },
 } as const;
 
 // Above this size the output is shown without colours to keep the panel fast
@@ -77,13 +78,13 @@ const highlightJson = (json: string): ReactNode[] => {
 
         const className = string
             ? colon
-                ? "text-sky-700 dark:text-sky-300"
-                : "text-emerald-700 dark:text-emerald-300"
+                ? "text-info"
+                : "text-success"
             : boolean
-                ? "text-violet-700 dark:text-violet-300"
+                ? "text-pinned"
                 : nil
                     ? "text-muted-foreground italic"
-                    : "text-amber-700 dark:text-amber-300";
+                    : "text-warning";
 
         parts.push(
             string && colon ? (
@@ -135,7 +136,7 @@ const CopyButton = ({ text, className }: { text: string; className?: string }) =
         >
             {copied ? (
                 <>
-                    <Check className="size-3 text-green-600" />
+                    <Check className="size-3 text-success" />
                     Copied
                 </>
             ) : (
@@ -183,7 +184,12 @@ const OutputViewer = ({ output }: { output: string }) => {
 };
 
 export const ExecutionSidebar = ({ logs, onClear }: ExecutionSidebarProps) => {
-    const [isOpen, setIsOpen] = useState(true);
+    // Until the user opens or closes it: open, but closed on a phone, where it
+    // would cover the canvas. The width is CSS then (below), so the canvas
+    // has its real size when it first fits the workflow.
+    const [choice, setChoice] = useState<boolean | null>(null);
+    const isMobile = useIsMobile();
+    const isOpen = choice ?? !isMobile;
     const containerRef = useRef<HTMLDivElement>(null);
 
     // Safely scroll only this specific container
@@ -200,17 +206,21 @@ export const ExecutionSidebar = ({ logs, onClear }: ExecutionSidebarProps) => {
         <div
             className={cn(
                 "relative h-full min-h-0 shrink-0 bg-background flex flex-col transition-all duration-300 ease-in-out",
-                isOpen ? "w-[380px] border-l" : "w-0 border-l-0"
+                choice === null
+                    ? "w-0 md:w-[380px] md:border-l"
+                    : isOpen
+                        ? "w-[min(380px,calc(100vw-2.5rem))] border-l"
+                        : "w-0 border-l-0"
             )}
         >
             {/* Premium, High-Visibility Interaction Tab */}
             <button
-                onClick={() => setIsOpen(!isOpen)}
+                onClick={() => setChoice(!isOpen)}
                 className={cn(
                     "absolute top-1/2 -translate-y-1/2 z-50 flex h-14 w-5 items-center justify-center shadow-md transition-all duration-200 ease-in-out group",
                     isOpen
-                        ? "-left-5 rounded-l-md border border-r-0 border-orange-200 bg-orange-50/80 text-orange-600 hover:bg-orange-100 hover:text-orange-700 dark:border-orange-900 dark:bg-orange-950/80 dark:text-orange-400 dark:hover:bg-orange-900"
-                        : "right-0 rounded-l-md bg-orange-600 text-white hover:bg-orange-700 shadow-[0_0_15px_rgba(234,88,12,0.3)] hover:w-6"
+                        ? "-left-5 rounded-l-md border border-r-0 bg-card text-primary hover:bg-accent"
+                        : "right-0 rounded-l-md bg-primary text-primary-foreground hover:bg-primary/90 hover:w-6"
                 )}
                 title={isOpen ? "Collapse Logs" : "Expand Logs"}
             >
@@ -222,7 +232,7 @@ export const ExecutionSidebar = ({ logs, onClear }: ExecutionSidebarProps) => {
             </button>
 
             {/* Inner Content Wrapper (Prevents text distortion during animation) */}
-            <div className="flex h-full min-h-0 w-[380px] flex-col overflow-hidden">
+            <div className="flex h-full min-h-0 w-[min(380px,calc(100vw-2.5rem))] flex-col overflow-hidden">
                 {/* Header */}
                 <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-3">
                     <div className="min-w-0">
@@ -231,7 +241,7 @@ export const ExecutionSidebar = ({ logs, onClear }: ExecutionSidebarProps) => {
                             {logs.length > 0 && (
                                 <Badge
                                     variant="secondary"
-                                    className="border-orange-200 bg-orange-50 px-1.5 py-0 text-[10px] font-medium text-orange-700 dark:border-orange-900 dark:bg-orange-950 dark:text-orange-300"
+                                    className="border-primary/30 bg-primary/10 px-1.5 py-0 text-[10px] font-medium text-primary"
                                 >
                                     {logs.length} {logs.length === 1 ? "node" : "nodes"}
                                 </Badge>
@@ -320,7 +330,7 @@ export const ExecutionSidebar = ({ logs, onClear }: ExecutionSidebarProps) => {
                                                 )}
                                             </p>
                                             {log.dataSource && (
-                                                <p className="text-xs text-violet-600 dark:text-violet-400">
+                                                <p className="text-xs text-pinned">
                                                     {DATA_SOURCE_LABELS[log.dataSource]}
                                                 </p>
                                             )}
@@ -337,7 +347,7 @@ export const ExecutionSidebar = ({ logs, onClear }: ExecutionSidebarProps) => {
                                             )}
 
                                             {log.error && (
-                                                <div className="relative mt-2 rounded-md border border-red-200 bg-red-50 p-2.5 pr-10 text-xs leading-relaxed text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+                                                <div className="relative mt-2 rounded-md border border-destructive/30 bg-destructive/10 p-2.5 pr-10 text-xs leading-relaxed text-destructive">
                                                     <CopyButton text={log.error} className="absolute right-1.5 top-1.5" />
                                                     <p className="max-h-40 overflow-auto whitespace-pre-wrap break-words">
                                                         {log.error}

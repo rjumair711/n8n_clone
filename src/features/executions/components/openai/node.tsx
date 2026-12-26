@@ -4,6 +4,8 @@ import { Node, NodeProps, useReactFlow } from "@xyflow/react"
 import { BaseExecutionNode } from "@/features/executions/components/base-execution-node"
 import { memo, useState } from "react";
 import { useNodeStatus } from "../../hooks/use-node-status";
+import { useConnectedModel } from "../../hooks/use-connected-model";
+import { getModelName } from "../../lib/model-connection";
 import { OPENAI_CHANNEL_NAME } from "@/inngest/channels/openai";
 import { OpenAIDialog, OpenAIFormValues } from "./dialog";
 
@@ -43,7 +45,10 @@ export const OpenAINode = memo((props: NodeProps<OpenAINodeType>) => {
 
     const nodeData = props.data;
     // Without a credential it cannot run, whatever else is filled in
-    const description = nodeData?.userPrompt && nodeData?.credentialId ? `gpt-4o-mini: ${nodeData.userPrompt.slice(0, 50)}...` : "Not Configured";
+    const connected = useConnectedModel(props.id, props.type);
+    const stepDescription = nodeData?.userPrompt && nodeData?.credentialId ? `gpt-4o-mini: ${nodeData.userPrompt.slice(0, 50)}...` : "Not Configured";
+    // As another node's model it needs no prompt of its own
+    const description = connected && nodeData?.credentialId ? getModelName(props.type, nodeData) : stepDescription;
 
 
 
@@ -54,6 +59,7 @@ export const OpenAINode = memo((props: NodeProps<OpenAINodeType>) => {
                 onOpenChange={setDialogOpen}
                 onSubmit={handleSubmit}
                 defaultValues={nodeData}
+                connected={connected}
             />
             <BaseExecutionNode
                 {...props}
