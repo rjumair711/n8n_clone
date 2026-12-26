@@ -213,6 +213,13 @@
   @apply ring-3 ring-muted-foreground/25 shadow-lg;
 }
 
+/* While Space is held a drag pans the canvas, also when it starts on a node,
+   a port or a connection: the pointer goes through to the canvas */
+.react-flow.canvas-panning .react-flow__viewport *,
+.react-flow.canvas-panning .react-flow__nodesselection-rect {
+  pointer-events: none !important;
+}
+
 /* The app sidebar is the brand's dark navy in light and dark mode. Its
    colours are the sidebar tokens, set here for everything inside it (the
    desktop sidebar and the phone sheet), so labels, hover, the active item

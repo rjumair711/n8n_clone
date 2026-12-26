@@ -2818,6 +2818,21 @@ Build or run with `NEXT_PUBLIC_GTM_ID=GTM-57ZBN8X4` (it is read at build time: r
 | 5 | Add a node without saving, then rename | the node is still on the canvas and "Unsaved changes" still shows |
 | 6 | Click the name at the top of the editor, clear it, press Enter | the old name stays |
 
+## T71. Move around a large workflow, and Tidy up
+
+| # | Do | Expect |
+|---|----|--------|
+| 1 | Drag the empty canvas with the left button | it pans; the cursor is a hand, closed while dragging |
+| 2 | Hold Space, or use the middle button, and drag from on top of a node | the canvas pans, the node stays |
+| 3 | Hold Shift and drag around two nodes, then drag one of them | both are selected and both move; one Ctrl+Z puts both back |
+| 4 | Scroll the wheel over a node; pinch on a trackpad | zooms at the pointer; out to 5% |
+| 5 | Drag and scroll on the minimap | the canvas moves and zooms |
+| 6 | Shift+1; then select a node and Shift+2 | the whole workflow; then the selected node |
+| 7 | Press Shift+1 while renaming the workflow, and with a node's settings open | "!" is typed; nothing moves behind the dialog |
+| 8 | Click the lock, try to drag a node, drag the canvas | the node stays, the canvas pans, Tidy up is disabled |
+| 9 | Unlock, move an agent's model and tools anywhere, press Tidy up | left to right, no overlaps, model, parser, memory and tools under the agent; "Unsaved changes" shows |
+| 10 | Ctrl+Z once | everything is back where it was and "Unsaved changes" is gone |
+
 # When something fails
 
 Note the node, the exact values you entered, and the error text from the

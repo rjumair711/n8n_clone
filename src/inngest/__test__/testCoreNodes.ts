@@ -18491,6 +18491,9 @@ pour()</code></pre>
     assert.doesNotMatch(migration, /\b(DROP|ALTER|DELETE|TRUNCATE)\b/);
   });
 
+  const { editorCanvasChecks } = await import("./editorCanvasChecks");
+  await editorCanvasChecks(test);
+
   console.log(`\n${passed} checks passed`);
 };
 
