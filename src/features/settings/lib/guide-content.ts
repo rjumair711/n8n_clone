@@ -809,7 +809,8 @@ const CHAPTERS = (nodeCount: number): GuideChapter[] => [
         id: "account-settings",
         title: "Account",
         points: [
-          "**Profile:** your name, and whether RXJ emails you when a workflow fails.",
+          "**Profile:** your name, the theme, and whether RXJ emails you when a workflow fails.",
+          "**Theme:** Light, Dark or System, which follows your device. It is also in the account menu at the bottom of the sidebar. Each browser remembers its own choice.",
           "**Security:** your password, two-factor authentication, and every signed-in device with Sign out.",
           "**API Keys:** keys for running workflows from your own code (see Public API).",
         ],

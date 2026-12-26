@@ -51,9 +51,9 @@ import {
 } from "@/features/executions/lib/agent-tools";
 
 const RISK_STYLES: Record<ToolRisk, string> = {
-  read: "bg-emerald-100 text-emerald-800",
-  write: "bg-amber-100 text-amber-800",
-  dangerous: "bg-red-100 text-red-800",
+  read: "bg-success/10 text-success",
+  write: "bg-warning/10 text-warning",
+  dangerous: "bg-destructive/10 text-destructive",
 };
 
 const formSchema = z
@@ -738,7 +738,7 @@ export const AIAgentDialog = ({
                     </FormControl>
                   </div>
                   {dangerousTools.length > 0 && !allowDangerousTools && (
-                    <p className="text-sm text-red-700">
+                    <p className="text-sm text-destructive">
                       {dangerousTools
                         .map((tool) => getToolLabel(tool.type))
                         .join(", ")}{" "}

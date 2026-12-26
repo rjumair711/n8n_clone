@@ -56,7 +56,7 @@ export const OnboardingChecklist = () => {
                         >
                             <div className="flex items-center gap-2">
                                 {step.done ? (
-                                    <CheckCircle2Icon className="size-4 shrink-0 text-green-600" aria-label="Done" />
+                                    <CheckCircle2Icon className="size-4 shrink-0 text-success" aria-label="Done" />
                                 ) : (
                                     <CircleIcon className="size-4 shrink-0 text-muted-foreground" aria-label="Not done" />
                                 )}

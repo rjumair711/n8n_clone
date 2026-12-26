@@ -146,7 +146,7 @@ export const FallbackModelsField = ({ value, onChange }: Props) => {
             <AddCredentialLink type={CredentialType.OPENAI_COMPATIBLE} />
           </div>
           {entry.provider && !entry.credentialId && (
-            <p className="pl-7 text-xs text-amber-600 dark:text-amber-500">
+            <p className="pl-7 text-xs text-warning">
               Another provider needs its own API key: pick its credential.
             </p>
           )}

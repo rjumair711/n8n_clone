@@ -8,7 +8,7 @@ import { AIAgentDialog, type AIAgentFormValues, type ConnectedTool } from "./dia
 import { NodeErrorSettings } from "@/components/node-error-settings";
 import { NodeTestActions, PinnedBadge } from "@/features/executions/components/node-test-actions";
 
-const PORT_COLOR = "#7B81BC";
+const PORT_COLOR = "var(--port)";
 
 type AIAgentNodeData = Partial<AIAgentFormValues> & { systemPrompt?: string };
 
@@ -56,14 +56,14 @@ export const AIAgentNode = memo(({ id, selected, data }: NodeProps<Node<AIAgentN
 
   const statusBorder =
     nodeStatus.status === "loading"
-      ? "border-2 border-blue-400 animate-pulse"
+      ? "border-2 border-info animate-pulse"
       : nodeStatus.status === "success"
-        ? "border-2 border-green-500"
+        ? "border-2 border-success"
         : nodeStatus.status === "error"
-          ? "border-2 border-red-500"
+          ? "border-2 border-destructive"
           : selected
-            ? "border-2 border-blue-500"
-            : "border border-slate-300 hover:border-slate-400";
+            ? "border-2 border-primary"
+            : "border border-border hover:border-muted-foreground";
 
   const buttonVisibility = selected
     ? "opacity-100 scale-100"
@@ -84,7 +84,7 @@ export const AIAgentNode = memo(({ id, selected, data }: NodeProps<Node<AIAgentN
       <div
         onClick={(e) => e.stopPropagation()}
         onDoubleClick={(e) => e.stopPropagation()}
-        className={`absolute -top-3 right-[60px] z-10 bg-slate-50 text-slate-600 border border-slate-200 rounded-full shadow-sm hover:bg-slate-100 transition-all duration-200 [&_button]:h-[30px] [&_button]:w-[30px] [&_button]:rounded-full [&_button]:p-0 ${buttonVisibility}`}
+        className={`absolute -top-3 right-[60px] z-10 bg-popover text-popover-foreground border rounded-full shadow-sm hover:bg-accent transition-all duration-200 [&_button]:h-[30px] [&_button]:w-[30px] [&_button]:rounded-full [&_button]:p-0 ${buttonVisibility}`}
       >
         <NodeErrorSettings nodeId={id} />
       </div>
@@ -93,7 +93,7 @@ export const AIAgentNode = memo(({ id, selected, data }: NodeProps<Node<AIAgentN
       <div
         onClick={(e) => e.stopPropagation()}
         onDoubleClick={(e) => e.stopPropagation()}
-        className={`absolute -top-3 right-[96px] z-10 bg-slate-50 text-slate-600 border border-slate-200 rounded-full shadow-sm hover:bg-slate-100 transition-all duration-200 [&_button]:h-[30px] [&_button]:w-[30px] [&_button]:rounded-full [&_button]:p-0 ${buttonVisibility}`}
+        className={`absolute -top-3 right-[96px] z-10 bg-popover text-popover-foreground border rounded-full shadow-sm hover:bg-accent transition-all duration-200 [&_button]:h-[30px] [&_button]:w-[30px] [&_button]:rounded-full [&_button]:p-0 ${buttonVisibility}`}
       >
         <NodeTestActions nodeId={id} />
       </div>
@@ -105,7 +105,7 @@ export const AIAgentNode = memo(({ id, selected, data }: NodeProps<Node<AIAgentN
       {/* Settings Button */}
       <button
         onClick={handleOpenSettings}
-        className={`absolute -top-3 right-6 z-10 p-1.5 bg-slate-50 text-slate-600 border border-slate-200 rounded-full shadow-sm hover:bg-slate-100 transition-all duration-200 ${buttonVisibility}`}
+        className={`absolute -top-3 right-6 z-10 p-1.5 bg-popover text-popover-foreground border rounded-full shadow-sm hover:bg-accent transition-all duration-200 ${buttonVisibility}`}
         title="Settings"
       >
         <Settings className="w-4 h-4" strokeWidth={2} />
@@ -114,7 +114,7 @@ export const AIAgentNode = memo(({ id, selected, data }: NodeProps<Node<AIAgentN
       {/* Delete Button */}
       <button
         onClick={handleDelete}
-        className={`absolute -top-3 -right-3 z-10 p-1.5 bg-red-50 text-red-500 border border-red-200 rounded-full shadow-sm hover:bg-red-100 transition-all duration-200 ${buttonVisibility}`}
+        className={`absolute -top-3 -right-3 z-10 p-1.5 bg-popover text-destructive border border-destructive/30 rounded-full shadow-sm hover:bg-accent transition-all duration-200 ${buttonVisibility}`}
         title="Delete Node"
       >
         <Trash2 className="w-4 h-4" strokeWidth={2} />
@@ -123,14 +123,14 @@ export const AIAgentNode = memo(({ id, selected, data }: NodeProps<Node<AIAgentN
       {/* Main Node Body */}
       <div
         onDoubleClick={() => handleOpenSettings()}
-        className={`w-[260px] h-[100px] bg-white rounded-xl shadow-sm transition-colors flex items-center pl-[42px] pr-6 gap-[18px] ${statusBorder}`}
+        className={`w-[260px] h-[100px] bg-card rounded-xl shadow-sm transition-colors flex items-center pl-[42px] pr-6 gap-[18px] ${statusBorder}`}
       >
-        <Bot className="w-9 h-9 text-slate-800 flex-shrink-0" strokeWidth={1.6} />
+        <Bot className="w-9 h-9 text-card-foreground flex-shrink-0" strokeWidth={1.6} />
         <div className="flex flex-col min-w-0 text-left leading-tight">
-          <span className="font-semibold text-slate-700 text-[16px] truncate">
+          <span className="font-semibold text-card-foreground text-[16px] truncate">
             AI Agent
           </span>
-          <span className="text-[13px] text-slate-400 truncate">
+          <span className="text-[13px] text-muted-foreground truncate">
             Tools Agent
           </span>
         </div>
@@ -141,13 +141,13 @@ export const AIAgentNode = memo(({ id, selected, data }: NodeProps<Node<AIAgentN
         type="target"
         position={Position.Left}
         id="flow-in"
-        className="!w-2 !h-4 !rounded-[2px] !bg-slate-400 !border-0"
+        className="!w-2 !h-4 !rounded-[2px] !bg-muted-foreground !border-0"
       />
       <Handle
         type="source"
         position={Position.Right}
         id="flow-out"
-        className="!w-3 !h-3 !rounded-full !bg-slate-400 !border-2 !border-white"
+        className="!w-3 !h-3 !rounded-full !bg-muted-foreground !border-2 !border-card"
       />
 
       {/* Sub-connection input ports */}
@@ -155,28 +155,28 @@ export const AIAgentNode = memo(({ id, selected, data }: NodeProps<Node<AIAgentN
         type="target"
         position={Position.Bottom}
         id="sub-model"
-        className="!left-[14%] !w-2.5 !h-2.5 !rounded-none !rotate-45 !border !border-white"
+        className="!left-[14%] !w-2.5 !h-2.5 !rounded-none !rotate-45 !border !border-card"
         style={{ background: PORT_COLOR }}
       />
       <Handle
         type="target"
         position={Position.Bottom}
         id="sub-parser"
-        className="!left-[40%] !w-2.5 !h-2.5 !rounded-none !rotate-45 !border !border-white"
+        className="!left-[40%] !w-2.5 !h-2.5 !rounded-none !rotate-45 !border !border-card"
         style={{ background: PORT_COLOR }}
       />
       <Handle
         type="target"
         position={Position.Bottom}
         id="sub-memory"
-        className="!left-[63%] !w-2.5 !h-2.5 !rounded-none !rotate-45 !border !border-white"
+        className="!left-[63%] !w-2.5 !h-2.5 !rounded-none !rotate-45 !border !border-card"
         style={{ background: PORT_COLOR }}
       />
       <Handle
         type="target"
         position={Position.Bottom}
         id="sub-tools"
-        className="!left-[85%] !w-2.5 !h-2.5 !rounded-none !rotate-45 !border !border-white"
+        className="!left-[85%] !w-2.5 !h-2.5 !rounded-none !rotate-45 !border !border-card"
         style={{ background: PORT_COLOR }}
       />
 
@@ -185,7 +185,7 @@ export const AIAgentNode = memo(({ id, selected, data }: NodeProps<Node<AIAgentN
         className="absolute left-[14%] top-full -translate-x-1/2 mt-1.5 text-[10px] font-medium whitespace-nowrap pointer-events-none"
         style={{ color: PORT_COLOR }}
       >
-        Chat Model<span className="text-red-500">*</span>
+        Chat Model<span className="text-destructive">*</span>
       </span>
       <span
         className="absolute left-[40%] top-full -translate-x-1/2 mt-1.5 text-[10px] font-medium whitespace-nowrap pointer-events-none"

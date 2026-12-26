@@ -5,6 +5,18 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /* States: text and icons in the colour, or its /10 as a background */
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-pinned: var(--pinned);
+  /* The canvas */
+  --color-port: var(--port);
+  --color-note-yellow: var(--note-yellow);
+  --color-note-blue: var(--note-blue);
+  --color-note-green: var(--note-green);
+  --color-note-pink: var(--note-pink);
+  --color-note-foreground: var(--note-foreground);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
@@ -129,27 +141,63 @@
   --shadow-2xl: 0px 1px 3px 0px hsl(0 0% 0% / 0.25);
   --tracking-normal: 0em;
   --sidebar-background: linear-gradient(to bottom, #0a0a1a, #0d1530, #0a0a1a);
+  --success: oklch(0.48 0.12 152);
+  --warning: oklch(0.5 0.11 65);
+  --info: oklch(0.5 0.17 258);
+  --pinned: oklch(0.5 0.2 295);
+  --edge: #3b82f6;
+  --port: oklch(0.5 0.1 278);
+  --note-yellow: oklch(0.973 0.071 103);
+  --note-blue: oklch(0.951 0.026 236);
+  --note-green: oklch(0.95 0.052 163);
+  --note-pink: oklch(0.948 0.028 342);
+  --note-foreground: oklch(0.29 0.03 262);
 }
 
+/* The signed-in app in light. Public pages have the class "public" instead
+   and keep the values above (src/config/theme.ts). These are the ones too
+   pale to read as small text on white (WCAG AA, 4.5:1). On <html> only:
+   React Flow gives its canvas a class "light" too. */
+html.light {
+  color-scheme: light;
+  --primary: oklch(0.53 0.165 36.4421);
+  --ring: oklch(0.53 0.165 36.4421);
+  --destructive: oklch(0.52 0.2 25.3313);
+  --muted-foreground: oklch(0.5 0.0234 264.3637);
+}
+
+/* The signed-in app in dark */
 .dark {
+  color-scheme: dark;
+  --success: oklch(0.78 0.15 152);
+  --warning: oklch(0.82 0.13 80);
+  --info: oklch(0.76 0.11 255);
+  --pinned: oklch(0.77 0.12 300);
+  --edge: oklch(0.7 0.14 256);
+  --port: oklch(0.76 0.09 278);
+  --note-yellow: oklch(0.42 0.07 95);
+  --note-blue: oklch(0.42 0.07 240);
+  --note-green: oklch(0.42 0.07 163);
+  --note-pink: oklch(0.42 0.08 350);
+  --note-foreground: oklch(0.97 0.01 262);
   --background: oklch(0.2598 0.0306 262.6666);
   --foreground: oklch(0.9219 0 0);
   --card: oklch(0.3106 0.0301 268.6365);
   --card-foreground: oklch(0.9219 0 0);
   --popover: oklch(0.29 0.0249 268.3986);
   --popover-foreground: oklch(0.9219 0 0);
-  --primary: oklch(0.6397 0.172 36.4421);
-  --primary-foreground: oklch(1 0 0);
+  --primary: oklch(0.74 0.15 38);
+  --primary-foreground: oklch(0.2 0.03 262);
   --secondary: oklch(0.3095 0.0266 266.7132);
   --secondary-foreground: oklch(0.9219 0 0);
   --muted: oklch(0.3095 0.0266 266.7132);
   --muted-foreground: oklch(0.7155 0 0);
   --accent: oklch(0.338 0.0589 267.5867);
   --accent-foreground: oklch(0.8823 0.0571 254.1284);
-  --destructive: oklch(0.6368 0.2078 25.3313);
+  --destructive: oklch(0.74 0.16 22);
   --border: oklch(0.3843 0.0301 269.7337);
   --input: oklch(0.3843 0.0301 269.7337);
-  --ring: oklch(0.6397 0.172 36.4421);
+  --ring: oklch(0.74 0.15 38);
   --chart-1: oklch(0.7156 0.0605 248.6845);
   --chart-2: oklch(0.7693 0.0876 34.1875);
   --chart-3: oklch(0.5778 0.0759 254.1573);
@@ -208,6 +256,51 @@
   }
 }
 
+/* React Flow in the app's colours, light and dark */
+.react-flow {
+  --xy-edge-stroke: var(--edge);
+  --xy-connectionline-stroke: var(--edge);
+  --xy-handle-background-color: var(--muted-foreground);
+  --xy-handle-border-color: var(--card);
+  --xy-background-pattern-color: color-mix(in oklab, var(--muted-foreground) 45%, transparent);
+  --xy-minimap-background-color: var(--card);
+  --xy-minimap-mask-background-color: color-mix(in oklab, var(--muted-foreground) 18%, transparent);
+  --xy-minimap-node-background-color: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
+  --xy-controls-button-background-color: var(--card);
+  --xy-controls-button-background-color-hover: var(--accent);
+  --xy-controls-button-color: var(--card-foreground);
+  --xy-controls-button-color-hover: var(--accent-foreground);
+  --xy-controls-button-border-color: var(--border);
+  --xy-selection-background-color: color-mix(in oklab, var(--primary) 10%, transparent);
+  --xy-selection-border: 1px dotted var(--primary);
+  --xy-resize-background-color: var(--primary);
+  --xy-attribution-background-color: transparent;
+}
+.react-flow .react-flow__attribution a {
+  color: var(--muted-foreground);
+}
+
+/* Logos drawn in black disappear on a dark surface; a few are too dim */
+.dark :is(
+  img[src*="/logos/clock."],
+  img[src*="/logos/github."],
+  img[src*="/logos/openai."],
+  img[src*="/logos/resend."],
+  img[src*="/logos/typeform."]
+) {
+  filter: invert(1);
+}
+.dark :is(
+  img[src*="/logos/http."],
+  img[src*="/logos/jira."],
+  img[src*="/logos/mysql."],
+  img[src*="/logos/postgres."],
+  img[src*="/logos/web-page."],
+  img[src*="/logos/wordpress."]
+) {
+  filter: brightness(1.7);
+}
+
 /* React Flow node selection styles */
 .react-flow__node.selected #base-node {
   @apply ring-3 ring-muted-foreground/25 shadow-lg;
@@ -234,6 +327,9 @@
   --sidebar-ring: rgba(96, 165, 250, 0.6);
   --sidebar-active: rgba(59, 130, 246, 0.18);
   --sidebar-muted: oklch(0.72 0.03 264);
+  --sidebar-icon-active: oklch(0.707 0.165 254.6);
+  --sidebar-cta: oklch(0.546 0.245 262.9);
+  --sidebar-cta-hover: oklch(0.488 0.243 264.4);
   background: linear-gradient(to bottom, #0a0a1a, #0d1530, #0a0a1a);
   color: var(--sidebar-foreground);
   border-right: 1px solid var(--sidebar-border);

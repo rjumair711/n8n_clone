@@ -134,13 +134,13 @@ export const ChatModelField = ({
       )}
 
       {getRetiredModelNote(providerValue, value) && (
-        <p className="text-xs font-medium text-amber-600 dark:text-amber-500">
+        <p className="text-xs font-medium text-warning">
           {getRetiredModelNote(providerValue, value)}
         </p>
       )}
 
       {loaded?.error && (
-        <p className="text-xs text-amber-600 dark:text-amber-500">
+        <p className="text-xs text-warning">
           Could not load the provider&apos;s list ({loaded.error})
           {models.length > 0 ? " Showing the suggested models instead." : " Type the model ID."}
         </p>
@@ -178,7 +178,7 @@ export const ChatModelField = ({
       )}
 
       {isProcessedInChina(endpoint?.baseUrl) && (
-        <p className="text-xs font-medium text-amber-600 dark:text-amber-500">
+        <p className="text-xs font-medium text-warning">
           {CHINA_DATA_NOTE}: prompts and answers are handled on this
           provider&apos;s servers in mainland China.
         </p>

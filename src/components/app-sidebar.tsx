@@ -22,6 +22,7 @@ import {
     UserCheckIcon,
     type LucideIcon,
 } from "lucide-react"
+import { useTheme } from "next-themes"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 
@@ -45,9 +46,13 @@ import {
     DropdownMenuGroup,
     DropdownMenuItem,
     DropdownMenuLabel,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "./ui/dropdown-menu"
+import { THEME_OPTIONS } from "./theme/theme-options"
+import { readThemeChoice } from "@/config/theme"
 import { authClient } from "@/lib/auth-client"
 import { getInitials } from "@/lib/initials"
 import { RxjLogo } from "@/features/marketing/components/rxj-logo"
@@ -101,7 +106,7 @@ const ACCOUNT_ITEMS: NavItem[] = [
 
 // One size for every item: 36px high, 16px icons, the same gap and padding
 const ITEM_CLASS =
-    "h-9 gap-3 px-3 text-sm text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[active=true]:bg-[var(--sidebar-active)] data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground [&>svg]:size-4 data-[active=true]:[&>svg]:text-blue-400"
+    "h-9 gap-3 px-3 text-sm text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[active=true]:bg-[var(--sidebar-active)] data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground [&>svg]:size-4 data-[active=true]:[&>svg]:text-[var(--sidebar-icon-active)]"
 
 // Above the account menu while the account is on its 7-day trial: how many
 // days are left, and the way to upgrade. Not shown to a paying account, nor
@@ -128,13 +133,13 @@ const UpgradeButton = () => {
                 asChild
                 size="lg"
                 tooltip={`Upgrade (${label})`}
-                className="gap-3 bg-blue-600 px-3 text-white hover:bg-blue-500 hover:text-white active:bg-blue-700 active:text-white [&>svg]:size-4"
+                className="gap-3 bg-[var(--sidebar-cta)] px-3 text-sidebar-accent-foreground hover:bg-[var(--sidebar-cta-hover)] active:bg-[var(--sidebar-cta-hover)] [&>svg]:size-4"
             >
                 <Link href={UPGRADE_PATH} onClick={() => setOpenMobile(false)}>
                     <SparklesIcon />
                     <div className="grid min-w-0 flex-1 text-left leading-tight">
                         <span className="truncate text-sm font-semibold">Upgrade</span>
-                        <span className="truncate text-xs text-white/80">{label}</span>
+                        <span className="truncate text-xs">{label}</span>
                     </div>
                 </Link>
             </SidebarMenuButton>
@@ -151,6 +156,7 @@ const AccountMenu = () => {
     const { data, isPending } = authClient.useSession()
     const user = data?.user
     const initials = getInitials(user?.name, user?.email)
+    const { theme, setTheme } = useTheme()
 
     const signOut = () =>
         authClient.signOut({
@@ -204,6 +210,21 @@ const AccountMenu = () => {
                         </DropdownMenuItem>
                     ))}
                 </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="text-xs text-muted-foreground">Theme</DropdownMenuLabel>
+                <DropdownMenuRadioGroup value={readThemeChoice(theme)} onValueChange={setTheme} aria-label="Theme">
+                    {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
+                        <DropdownMenuRadioItem
+                            key={value}
+                            value={value}
+                            // The menu stays open, to see the theme before leaving it
+                            onSelect={(event) => event.preventDefault()}
+                        >
+                            <Icon className="size-4 text-muted-foreground" />
+                            {label}
+                        </DropdownMenuRadioItem>
+                    ))}
+                </DropdownMenuRadioGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={signOut} variant="destructive">
                     <LogOutIcon className="size-4" />

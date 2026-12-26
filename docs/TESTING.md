@@ -20,7 +20,7 @@ the instruction "build this workflow in the editor".
 ```bash
 npx prisma migrate deploy
 npm run dev:all
-npx tsx --conditions=react-server src/inngest/__test__/testCoreNodes.ts   # expect "278 checks passed"
+npx tsx --conditions=react-server src/inngest/__test__/testCoreNodes.ts   # expect "366 checks passed"
 ```
 
 Make a second account with a different email. Several checks need it.
@@ -2832,6 +2832,20 @@ Build or run with `NEXT_PUBLIC_GTM_ID=GTM-57ZBN8X4` (it is read at build time: r
 | 8 | Click the lock, try to drag a node, drag the canvas | the node stays, the canvas pans, Tidy up is disabled |
 | 9 | Unlock, move an agent's model and tools anywhere, press Tidy up | left to right, no overlaps, model, parser, memory and tools under the agent; "Unsaved changes" shows |
 | 10 | Ctrl+Z once | everything is back where it was and "Unsaved changes" is gone |
+
+## T72. Light and dark theme
+
+| # | Do | Expect |
+|---|----|--------|
+| 1 | In a new browser profile, sign in | the theme of the device (System) |
+| 2 | Change the device's theme while RXJ is open | RXJ follows at once |
+| 3 | Settings → Profile → Theme → Dark, then reload a few times | dark from the first moment, no light flash |
+| 4 | Account menu → Light | the page changes, the menu stays open; the Profile card shows Light |
+| 5 | In both themes open: Workflows, Templates, Chatbots, Executions and one failed run, Credentials, every Settings page, Billing, Admin | readable everywhere, no white boxes in dark |
+| 6 | In both themes open a workflow, run it, open a node's settings, the node list and View Output | canvas, nodes, connections, minimap, controls, sticky notes and logs follow the theme; the GitHub, OpenAI, Resend and Typeform logos can be seen |
+| 7 | With Dark chosen, open `/`, `/pricing`, `/login`, a hosted form and a site with the chat widget | they look as they did before |
+| 8 | From `/` go to the app and back by links | each side has its own look at once |
+| 9 | On a phone, open a workflow | the logs are closed and the whole workflow shows; the orange handle opens them |
 
 # When something fails
 

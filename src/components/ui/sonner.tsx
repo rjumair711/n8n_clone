@@ -11,7 +11,9 @@ import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
+  const { resolvedTheme, forcedTheme } = useTheme()
+  // A page without the theme (src/config/theme.ts) follows the system
+  const theme = forcedTheme ? "system" : (resolvedTheme ?? "system")
 
   return (
     <Sonner

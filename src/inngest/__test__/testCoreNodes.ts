@@ -18493,6 +18493,8 @@ pour()</code></pre>
 
   const { editorCanvasChecks } = await import("./editorCanvasChecks");
   await editorCanvasChecks(test);
+  const { themeChecks } = await import("./themeChecks");
+  await themeChecks(test);
 
   console.log(`\n${passed} checks passed`);
 };

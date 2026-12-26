@@ -722,7 +722,7 @@ export const IntegrationDialog = ({
                       <FormDescription>{definition.description}</FormDescription>
                     )}
                     {definition.warning?.(field.value ?? "") && (
-                      <p className="text-sm font-medium text-amber-600 dark:text-amber-500">
+                      <p className="text-sm font-medium text-warning">
                         {definition.warning(field.value ?? "")}
                       </p>
                     )}

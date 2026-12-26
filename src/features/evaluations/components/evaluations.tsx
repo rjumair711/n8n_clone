@@ -631,7 +631,7 @@ const DatasetView = ({
     const bestScore = best(finished.map((run) => run.score), (a, b) => a > b);
     const bestCost = best(finished.map((run) => run.costUsd), (a, b) => a < b);
     const bestTime = best(finished.map((run) => run.avgDurationMs), (a, b) => a < b);
-    const mark = (isBest: boolean) => (isBest ? "font-semibold text-emerald-600 dark:text-emerald-400" : "");
+    const mark = (isBest: boolean) => (isBest ? "font-semibold text-success" : "");
 
     return (
         <div className="space-y-6">

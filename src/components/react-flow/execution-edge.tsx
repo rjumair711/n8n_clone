@@ -38,7 +38,7 @@ export const ExecutionEdge = ({
                     strokeWidth: 2,
 
                     stroke:
-                        "#3b82f6",
+                        "var(--edge)",
 
                     strokeDasharray:
                         "8 6",

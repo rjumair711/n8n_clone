@@ -24,7 +24,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
       {
         slug: "profile",
         title: "Profile",
-        description: "Your name, who you are signed in as, and the emails RXJ sends you.",
+        description: "Your name, who you are signed in as, the light or dark theme, and the emails RXJ sends you.",
       },
       {
         slug: "security",

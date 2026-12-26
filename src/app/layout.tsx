@@ -6,6 +6,8 @@ import { TRPCReactProvider } from "@/trpc/client";
 import { Toaster } from "@/components/ui/sonner";
 import { Provider } from 'jotai';
 import { getAppUrl } from "@/lib/app-url";
+import { getThemeScript } from "@/config/theme";
+import { ThemeProvider } from "@/components/theme/theme-provider";
 import { Analytics } from "@/features/analytics/components/analytics";
 
 const geistSans = Geist({
@@ -31,17 +33,24 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    // The theme's class is set in the browser, before React starts
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: getThemeScript() }} />
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <TRPCReactProvider>
           <NuqsAdapter>
             <Provider>
-              {children}
-              <Toaster />
-              {/* Google Analytics: hosted app only, never on customers' public pages */}
-              <Analytics />
+              {/* Light and dark: the signed-in pages only (src/config/theme.ts) */}
+              <ThemeProvider>
+                {children}
+                <Toaster />
+                {/* Google Analytics: hosted app only, never on customers' public pages */}
+                <Analytics />
+              </ThemeProvider>
             </Provider>
           </NuqsAdapter>
         </TRPCReactProvider>

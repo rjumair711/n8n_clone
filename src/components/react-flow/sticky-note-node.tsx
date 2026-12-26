@@ -73,7 +73,7 @@ export const StickyNoteNode = memo(({ id, data, selected }: NodeProps<StickyNode
         />
       ) : (
         <div className="h-full w-full overflow-auto whitespace-pre-wrap break-words p-3 text-sm">
-          {data.text?.trim() ? data.text : <span className="opacity-60">Double-click to write a note</span>}
+          {data.text?.trim() ? data.text : <span className="opacity-80">Double-click to write a note</span>}
         </div>
       )}
       {selected && !editing && (
@@ -86,9 +86,9 @@ export const StickyNoteNode = memo(({ id, data, selected }: NodeProps<StickyNode
               title={option.label}
               onClick={() => update({ color: option.value })}
               className={cn(
-                "size-4 rounded-full border",
+                "size-4 rounded-full border border-note-foreground/40",
                 option.swatch,
-                option.value === color.value && "ring-2 ring-primary ring-offset-1"
+                option.value === color.value && "ring-2 ring-primary ring-offset-1 ring-offset-background"
               )}
             />
           ))}

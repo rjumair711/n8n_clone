@@ -277,7 +277,7 @@ export const Templates = () => {
             </div>
 
             {needsTwoFactor && (
-                <div className="rounded-md border border-amber-500/50 bg-amber-500/5 p-3 text-sm">
+                <div className="rounded-md border border-warning/50 bg-warning/5 p-3 text-sm">
                     Turn on two-factor authentication to publish, edit and delete templates.{" "}
                     <Link href="/settings/security" prefetch={false} className="underline underline-offset-4">
                         Open Security settings

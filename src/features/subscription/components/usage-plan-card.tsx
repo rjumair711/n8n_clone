@@ -50,7 +50,7 @@ const Meter = ({
                         className={cn(
                             "tabular-nums",
                             full && "text-destructive",
-                            warn && "text-amber-600 dark:text-amber-500"
+                            warn && "text-warning"
                         )}
                     >
                         {used.toLocaleString("en-US")} / {unlimited ? "Unlimited" : limit.toLocaleString("en-US")}
@@ -68,7 +68,7 @@ const Meter = ({
                 <div
                     className={cn(
                         "h-2 rounded-full transition-[width]",
-                        full ? "bg-destructive" : warn ? "bg-amber-500" : "bg-primary"
+                        full ? "bg-destructive" : warn ? "bg-warning" : "bg-primary"
                     )}
                     style={{ width: `${share * 100}%` }}
                 />

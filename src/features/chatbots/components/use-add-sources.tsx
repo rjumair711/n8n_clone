@@ -120,7 +120,7 @@ export const SourceProgressList = ({ items }: { items: SourceProgress[] }) =>
                 <li key={`${item.name}-${index}`} className="flex items-start gap-2">
                     <span className="mt-0.5 shrink-0">
                         {item.status === "done" ? (
-                            <CheckIcon className="size-4 text-emerald-600" />
+                            <CheckIcon className="size-4 text-success" />
                         ) : item.status === "failed" ? (
                             <XIcon className="size-4 text-destructive" />
                         ) : item.status === "working" ? (
