@@ -241,17 +241,6 @@ html:has(.mkt-page) {
   box-shadow: 0 8px 20px -10px var(--m-indigo);
 }
 
-/* The logo. The image has a dark background of its own, so its margin is
-   faded out; on a dark surface nothing of the rectangle is left to see */
-.m-logo-img {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent),
-    linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent),
-    linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
-  -webkit-mask-composite: source-in;
-  mask-composite: intersect;
-}
-
 /* Navbar */
 .m-nav {
   transition: background-color 0.25s ease, border-color 0.25s ease, backdrop-filter 0.25s ease;

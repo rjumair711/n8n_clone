@@ -25,7 +25,6 @@ export default async function OpengraphImage() {
         padding: "0 88px",
         color: "#f3f4fb",
         fontFamily: "Noto Sans",
-        // The logo's own background, so the logo sits on it without an edge
         backgroundColor: "#03031a",
         backgroundImage:
           "radial-gradient(circle at 18% 12%, rgba(152,41,253,0.45), transparent 46%), radial-gradient(circle at 88% 92%, rgba(0,153,254,0.38), transparent 48%)",
@@ -37,7 +36,6 @@ export default async function OpengraphImage() {
         alt=""
         width={342}
         height={169}
-        style={{ borderRadius: 24 }}
       />
       <div
         style={{
